@@ -1,0 +1,561 @@
+import Foundation
+
+public struct AgeSleepBaseline: Sendable, Equatable {
+  public let defaultNapCount: Int
+  /// Wake windows in minutes; length == `defaultNapCount + 1`.
+  public let wakeWindowMinutes: [Int]
+  public let daySleepGoalMinutes: ClosedRange<Int>
+
+  public init(defaultNapCount: Int, wakeWindowMinutes: [Int], daySleepGoalMinutes: ClosedRange<Int>) {
+    self.defaultNapCount = defaultNapCount
+    self.wakeWindowMinutes = wakeWindowMinutes
+    self.daySleepGoalMinutes = daySleepGoalMinutes
+  }
+}
+
+public struct UpcomingSleepSlot: Identifiable, Sendable, Equatable {
+  public let id: String
+  public let label: String
+  public let kind: SleepKind
+  public let targetTime: Date
+  public let suggestedCapMinutes: Int?
+
+  public init(id: String, label: String, kind: SleepKind, targetTime: Date, suggestedCapMinutes: Int?) {
+    self.id = id
+    self.label = label
+    self.kind = kind
+    self.targetTime = targetTime
+    self.suggestedCapMinutes = suggestedCapMinutes
+  }
+}
+
+public struct SweetSpotPrediction: Sendable, Equatable {
+  public let isActiveSleep: Bool
+  public let activeSession: SleepSessionData?
+  /// Label for active sleep (e.g. `"Nap 3"`, `"Night"`) or next predicted slot (e.g. `"Nap 3"`, `"Bedtime"`).
+  public let label: String
+  public let kind: SleepKind
+  public let targetNapCount: Int
+  public let completedNapsToday: Int
+  public let lastWakeDate: Date?
+  public let awakeMinutes: Int
+  public let predictedWakeWindowMinutes: Int
+  public let windowCenter: Date
+  public let windowStart: Date
+  public let windowEnd: Date
+  /// For an active or upcoming final nap, the recommended wake-by time to protect bedtime.
+  public let recommendedWakeBy: Date?
+  public let recommendedNapCapMinutes: Int?
+  public let estimatedBedtime: Date?
+  public let todayDaySleepMinutes: Int
+  public let daySleepGoalMinutes: ClosedRange<Int>
+  public let shortNapAdjustmentMinutes: Int
+  public let usedPersonalSamples: Int
+  public let baselineWakeWindowsMinutes: [Int]
+  public let upcomingSlots: [UpcomingSleepSlot]
+
+  public init(
+    isActiveSleep: Bool,
+    activeSession: SleepSessionData?,
+    label: String,
+    kind: SleepKind,
+    targetNapCount: Int,
+    completedNapsToday: Int,
+    lastWakeDate: Date?,
+    awakeMinutes: Int,
+    predictedWakeWindowMinutes: Int,
+    windowCenter: Date,
+    windowStart: Date,
+    windowEnd: Date,
+    recommendedWakeBy: Date?,
+    recommendedNapCapMinutes: Int?,
+    estimatedBedtime: Date?,
+    todayDaySleepMinutes: Int,
+    daySleepGoalMinutes: ClosedRange<Int>,
+    shortNapAdjustmentMinutes: Int,
+    usedPersonalSamples: Int,
+    baselineWakeWindowsMinutes: [Int],
+    upcomingSlots: [UpcomingSleepSlot]
+  ) {
+    self.isActiveSleep = isActiveSleep
+    self.activeSession = activeSession
+    self.label = label
+    self.kind = kind
+    self.targetNapCount = targetNapCount
+    self.completedNapsToday = completedNapsToday
+    self.lastWakeDate = lastWakeDate
+    self.awakeMinutes = awakeMinutes
+    self.predictedWakeWindowMinutes = predictedWakeWindowMinutes
+    self.windowCenter = windowCenter
+    self.windowStart = windowStart
+    self.windowEnd = windowEnd
+    self.recommendedWakeBy = recommendedWakeBy
+    self.recommendedNapCapMinutes = recommendedNapCapMinutes
+    self.estimatedBedtime = estimatedBedtime
+    self.todayDaySleepMinutes = todayDaySleepMinutes
+    self.daySleepGoalMinutes = daySleepGoalMinutes
+    self.shortNapAdjustmentMinutes = shortNapAdjustmentMinutes
+    self.usedPersonalSamples = usedPersonalSamples
+    self.baselineWakeWindowsMinutes = baselineWakeWindowsMinutes
+    self.upcomingSlots = upcomingSlots
+  }
+
+  public func minutesUntilWindow(asOf now: Date) -> Int {
+    Int(round(windowStart.timeIntervalSince(now) / 60))
+  }
+
+  public func minutesUntilCenter(asOf now: Date) -> Int {
+    Int(round(windowCenter.timeIntervalSince(now) / 60))
+  }
+
+  /// Normalized progress `0...1.25` from `lastWakeDate` through `windowEnd`.
+  public func progress(asOf now: Date) -> Double {
+    guard let lastWakeDate else { return 0 }
+    let span = max(60, windowEnd.timeIntervalSince(lastWakeDate))
+    return min(1.25, max(0, now.timeIntervalSince(lastWakeDate) / span))
+  }
+
+  /// Normalized start/end (`0...1`) of the shaded SweetSpot bracket along the timeline bar.
+  public var bracketRange: ClosedRange<Double> {
+    guard let lastWakeDate else { return 0.75...0.95 }
+    let span = max(60, windowEnd.timeIntervalSince(lastWakeDate))
+    let lo = min(0.95, max(0.0, windowStart.timeIntervalSince(lastWakeDate) / span))
+    return lo...1.0
+  }
+}
+
+public enum SweetSpotEngine {
+  public static let minimumShortNapThresholdMinutes = 45
+  public static let defaultDayWakeStartHour = 5
+
+  public static func baseline(forAgeMonths months: Int) -> AgeSleepBaseline {
+    switch months {
+    case ...1:
+      return AgeSleepBaseline(
+        defaultNapCount: 5,
+        wakeWindowMinutes: [50, 55, 60, 60, 65, 70],
+        daySleepGoalMinutes: 270...360
+      )
+    case 2:
+      return AgeSleepBaseline(
+        defaultNapCount: 4,
+        wakeWindowMinutes: [65, 75, 80, 85, 90],
+        daySleepGoalMinutes: 240...300
+      )
+    case 3:
+      return AgeSleepBaseline(
+        defaultNapCount: 4,
+        wakeWindowMinutes: [85, 95, 100, 105, 115],
+        daySleepGoalMinutes: 225...285
+      )
+    case 4:
+      return AgeSleepBaseline(
+        defaultNapCount: 4,
+        wakeWindowMinutes: [100, 110, 115, 120, 130],
+        daySleepGoalMinutes: 210...255
+      )
+    case 5:
+      // 5 months / 3 naps: 2h / 2h15 / 2h30 / 2h45
+      return AgeSleepBaseline(
+        defaultNapCount: 3,
+        wakeWindowMinutes: [120, 135, 150, 165],
+        daySleepGoalMinutes: 180...210
+      )
+    case 6:
+      return AgeSleepBaseline(
+        defaultNapCount: 3,
+        wakeWindowMinutes: [130, 145, 160, 175],
+        daySleepGoalMinutes: 170...205
+      )
+    case 7...8:
+      return AgeSleepBaseline(
+        defaultNapCount: 2,
+        wakeWindowMinutes: [165, 195, 225],
+        daySleepGoalMinutes: 150...195
+      )
+    case 9...10:
+      return AgeSleepBaseline(
+        defaultNapCount: 2,
+        wakeWindowMinutes: [180, 210, 240],
+        daySleepGoalMinutes: 150...180
+      )
+    case 11...13:
+      return AgeSleepBaseline(
+        defaultNapCount: 2,
+        wakeWindowMinutes: [195, 225, 255],
+        daySleepGoalMinutes: 135...180
+      )
+    case 14...17:
+      return AgeSleepBaseline(
+        defaultNapCount: 1,
+        wakeWindowMinutes: [285, 315],
+        daySleepGoalMinutes: 90...150
+      )
+    default:
+      return AgeSleepBaseline(
+        defaultNapCount: 1,
+        wakeWindowMinutes: [315, 345],
+        daySleepGoalMinutes: 75...135
+      )
+    }
+  }
+
+  /// Resolves the wake windows array matching `targetNapCount` (`count == targetNapCount + 1`).
+  public static func resolvedBaseWakeWindows(
+    profile: BabyProfileData,
+    ageMonths: Int
+  ) -> (napCount: Int, windows: [Int], goal: ClosedRange<Int>) {
+    let base = baseline(forAgeMonths: ageMonths)
+    let napCount = profile.targetNapCount.map { max(1, min(5, $0)) } ?? base.defaultNapCount
+
+    if let custom = profile.customWakeWindowMinutes, custom.count == napCount + 1 {
+      return (napCount, custom.map { max(30, min(480, $0)) }, base.daySleepGoalMinutes)
+    }
+
+    if napCount == base.defaultNapCount {
+      return (napCount, base.wakeWindowMinutes, base.daySleepGoalMinutes)
+    }
+
+    // Interpolate linearly from the age baseline's first and last wake windows.
+    let first = base.wakeWindowMinutes.first ?? 120
+    let last = base.wakeWindowMinutes.last ?? 165
+    let totalSlots = napCount + 1
+    let windows: [Int] = (0..<totalSlots).map { idx in
+      guard totalSlots > 1 else { return first }
+      let t = Double(idx) / Double(totalSlots - 1)
+      let raw = Double(first) + t * Double(last - first)
+      return Int((raw / 5.0).rounded() * 5.0)
+    }
+    return (napCount, windows, base.daySleepGoalMinutes)
+  }
+
+  public static func predict(
+    for profile: BabyProfileData,
+    sessions: [SleepSessionData],
+    now: Date = .now,
+    calendar: Calendar = .current
+  ) -> SweetSpotPrediction? {
+    let babySessions = sessions
+      .filter { $0.babyID == profile.id }
+      .sorted { $0.startDate < $1.startDate }
+
+    let ageMonths = profile.ageInMonths(asOf: now, calendar: calendar)
+    let (napCount, baseWindows, daySleepGoal) = resolvedBaseWakeWindows(profile: profile, ageMonths: ageMonths)
+
+    let dayStart = calendar.startOfDay(for: now)
+    let morningCutoff = calendar.date(byAdding: .hour, value: defaultDayWakeStartHour, to: dayStart) ?? dayStart
+
+    let completedSessions = babySessions.compactMap { session -> (SleepSessionData, Date)? in
+      guard let end = session.endDate, end <= now else { return nil }
+      return (session, end)
+    }
+
+    // Find today's morning wake boundary (end of last night sleep after 05:00, or start of day).
+    let morningWakeToday = completedSessions
+      .filter { $0.0.kind == .night && $0.1 >= morningCutoff }
+      .map(\.1)
+      .max() ?? morningCutoff
+
+    let completedNapsToday = completedSessions
+      .filter { $0.0.kind == .nap && $0.0.startDate >= morningWakeToday && $0.1 <= now }
+      .map(\.0)
+
+    let todayDaySleepMinutes = completedNapsToday.reduce(0) { $0 + $1.durationMinutes(asOf: now) }
+
+    let bedtimeTarget = calendar.date(
+      byAdding: .minute,
+      value: profile.bedtimeMinutesFromMidnight,
+      to: dayStart
+    ) ?? dayStart
+
+    // Case 1: Baby is currently sleeping.
+    if let active = babySessions.last(where: { $0.isActive }) {
+      let activeLabel: String
+      var wakeBy: Date?
+      var capMinutes: Int?
+
+      if active.kind == .night {
+        activeLabel = "Night"
+      } else {
+        let napNumber = completedNapsToday.count + 1
+        activeLabel = "Nap \(napNumber)"
+        if napNumber >= napCount {
+          let finalWW = baseWindows.last ?? 165
+          capMinutes = dynamicLastNapCapMinutes(
+            configuredCap: profile.capLastNapMinutes,
+            napStart: active.startDate,
+            finalWakeWindowMinutes: finalWW,
+            bedtimeTarget: bedtimeTarget
+          )
+          if let capMinutes {
+            wakeBy = active.startDate.addingTimeInterval(TimeInterval(capMinutes * 60))
+          }
+        }
+      }
+
+      let elapsed = active.durationMinutes(asOf: now)
+      let currentDaySleep = active.kind == .nap ? todayDaySleepMinutes + elapsed : todayDaySleepMinutes
+
+      return SweetSpotPrediction(
+        isActiveSleep: true,
+        activeSession: active,
+        label: activeLabel,
+        kind: active.kind,
+        targetNapCount: napCount,
+        completedNapsToday: completedNapsToday.count,
+        lastWakeDate: nil,
+        awakeMinutes: 0,
+        predictedWakeWindowMinutes: 0,
+        windowCenter: active.startDate,
+        windowStart: active.startDate,
+        windowEnd: wakeBy ?? active.startDate,
+        recommendedWakeBy: wakeBy,
+        recommendedNapCapMinutes: capMinutes,
+        estimatedBedtime: nil,
+        todayDaySleepMinutes: currentDaySleep,
+        daySleepGoalMinutes: daySleepGoal,
+        shortNapAdjustmentMinutes: 0,
+        usedPersonalSamples: 0,
+        baselineWakeWindowsMinutes: baseWindows,
+        upcomingSlots: []
+      )
+    }
+
+    // Case 2: Baby is awake — calculate next SweetSpot.
+    guard let lastCompleted = completedSessions.last else {
+      return nil
+    }
+
+    let lastSession = lastCompleted.0
+    let lastWake = lastCompleted.1
+    let awakeMinutes = max(0, Int(now.timeIntervalSince(lastWake) / 60))
+
+    let slotIndex = min(completedNapsToday.count, napCount)
+    let isBedtime = slotIndex >= napCount
+    let kind: SleepKind = isBedtime ? .night : .nap
+    let label = isBedtime ? "Bedtime" : "Nap \(slotIndex + 1)"
+
+    let baseWindow = baseWindows[min(slotIndex, baseWindows.count - 1)]
+
+    // Blend rolling 10-day personal median wake window for this slot if custom windows aren't forced.
+    var predictedWW = baseWindow
+    var usedSamples = 0
+    if profile.customWakeWindowMinutes == nil {
+      let samples = collectSlotWakeWindowSamples(
+        sessions: completedSessions.map(\.0),
+        slotIndex: slotIndex,
+        daysBack: 10,
+        before: now,
+        calendar: calendar
+      )
+      usedSamples = samples.count
+      if samples.count >= 3, let median = median(samples) {
+        let blended = Int((0.6 * median + 0.4 * Double(baseWindow)).rounded())
+        predictedWW = max(baseWindow - 35, min(baseWindow + 35, blended))
+      }
+    }
+
+    // Short-nap adjustment: trim next wake window after a catnap (< 45 min).
+    var shortNapAdjustment = 0
+    if lastSession.kind == .nap {
+      let lastNapMinutes = lastSession.durationMinutes(asOf: now)
+      if lastNapMinutes > 0 && lastNapMinutes < minimumShortNapThresholdMinutes {
+        let rawTrim = Double(minimumShortNapThresholdMinutes - lastNapMinutes) * 0.6
+        shortNapAdjustment = min(20, max(5, Int(rawTrim.rounded())))
+        predictedWW = max(45, predictedWW - shortNapAdjustment)
+      }
+    }
+
+    // Apply user's manual SweetSpot nudge.
+    predictedWW = max(45, predictedWW + profile.sweetSpotOffsetMinutes)
+
+    let windowCenter = lastWake.addingTimeInterval(TimeInterval(predictedWW * 60))
+    let windowStart = windowCenter.addingTimeInterval(-5 * 60)
+    let windowEnd = windowCenter.addingTimeInterval(10 * 60)
+
+    let isLastNap = !isBedtime && (slotIndex == napCount - 1)
+    let finalWW = baseWindows.last ?? 165
+    let recommendedCap: Int? = isLastNap
+      ? dynamicLastNapCapMinutes(
+          configuredCap: profile.capLastNapMinutes,
+          napStart: windowCenter,
+          finalWakeWindowMinutes: finalWW,
+          bedtimeTarget: bedtimeTarget
+        )
+      : nil
+    let recommendedWakeBy = recommendedCap.map { windowCenter.addingTimeInterval(TimeInterval($0 * 60)) }
+
+    // Project remaining upcoming slots & estimated bedtime.
+    var upcoming: [UpcomingSleepSlot] = []
+    upcoming.append(
+      UpcomingSleepSlot(
+        id: isBedtime ? "bedtime" : "nap-\(slotIndex + 1)",
+        label: label,
+        kind: kind,
+        targetTime: windowCenter,
+        suggestedCapMinutes: recommendedCap
+      )
+    )
+
+    var cursorTime = windowCenter
+    var estimatedBedtime: Date? = isBedtime ? windowCenter : nil
+
+    if !isBedtime {
+      var currentSlot = slotIndex
+      while currentSlot < napCount {
+        let expectedDuration: Int
+        if currentSlot == napCount - 1 {
+          expectedDuration = recommendedCap ?? 45
+        } else {
+          expectedDuration = currentSlot == 0 ? 75 : 65
+        }
+        let napEnd = cursorTime.addingTimeInterval(TimeInterval(expectedDuration * 60))
+        let nextSlot = currentSlot + 1
+        let nextWW = baseWindows[min(nextSlot, baseWindows.count - 1)] + profile.sweetSpotOffsetMinutes
+        let nextStart = napEnd.addingTimeInterval(TimeInterval(max(45, nextWW) * 60))
+
+        if nextSlot >= napCount {
+          upcoming.append(
+            UpcomingSleepSlot(
+              id: "bedtime",
+              label: "Bedtime",
+              kind: .night,
+              targetTime: nextStart,
+              suggestedCapMinutes: nil
+            )
+          )
+          estimatedBedtime = nextStart
+        } else {
+          let isFutureLast = nextSlot == napCount - 1
+          let futureCap = isFutureLast
+            ? dynamicLastNapCapMinutes(
+                configuredCap: profile.capLastNapMinutes,
+                napStart: nextStart,
+                finalWakeWindowMinutes: finalWW,
+                bedtimeTarget: bedtimeTarget
+              )
+            : nil
+          upcoming.append(
+            UpcomingSleepSlot(
+              id: "nap-\(nextSlot + 1)",
+              label: "Nap \(nextSlot + 1)",
+              kind: .nap,
+              targetTime: nextStart,
+              suggestedCapMinutes: futureCap
+            )
+          )
+        }
+        cursorTime = nextStart
+        currentSlot = nextSlot
+      }
+    }
+
+    return SweetSpotPrediction(
+      isActiveSleep: false,
+      activeSession: nil,
+      label: label,
+      kind: kind,
+      targetNapCount: napCount,
+      completedNapsToday: completedNapsToday.count,
+      lastWakeDate: lastWake,
+      awakeMinutes: awakeMinutes,
+      predictedWakeWindowMinutes: predictedWW,
+      windowCenter: windowCenter,
+      windowStart: windowStart,
+      windowEnd: windowEnd,
+      recommendedWakeBy: recommendedWakeBy,
+      recommendedNapCapMinutes: recommendedCap,
+      estimatedBedtime: estimatedBedtime,
+      todayDaySleepMinutes: todayDaySleepMinutes,
+      daySleepGoalMinutes: daySleepGoal,
+      shortNapAdjustmentMinutes: shortNapAdjustment,
+      usedPersonalSamples: usedSamples,
+      baselineWakeWindowsMinutes: baseWindows,
+      upcomingSlots: upcoming
+    )
+  }
+
+  /// Dynamically caps the final nap so `napEnd + finalWW <= bedtimeTarget + 30m`, never below 25m.
+  private static func dynamicLastNapCapMinutes(
+    configuredCap: Int?,
+    napStart: Date,
+    finalWakeWindowMinutes: Int,
+    bedtimeTarget: Date
+  ) -> Int? {
+    let hardLatestBedtime = bedtimeTarget.addingTimeInterval(30 * 60)
+    let maxNapEnd = hardLatestBedtime.addingTimeInterval(TimeInterval(-finalWakeWindowMinutes * 60))
+    let dynamicMinutes = Int(maxNapEnd.timeIntervalSince(napStart) / 60)
+
+    if let configuredCap {
+      return max(25, min(configuredCap, dynamicMinutes))
+    }
+    return dynamicMinutes < 90 ? max(25, dynamicMinutes) : nil
+  }
+
+  private static func collectSlotWakeWindowSamples(
+    sessions: [SleepSessionData],
+    slotIndex: Int,
+    daysBack: Int,
+    before now: Date,
+    calendar: Calendar
+  ) -> [Double] {
+    guard let startCutoff = calendar.date(byAdding: .day, value: -daysBack, to: calendar.startOfDay(for: now)) else {
+      return []
+    }
+    let relevant = sessions
+      .filter { $0.endDate != nil && $0.startDate >= startCutoff && $0.endDate! <= now }
+      .sorted { $0.startDate < $1.startDate }
+
+    var samples: [Double] = []
+    var currentSlot = 0
+    var previousEnd: Date?
+    var previousKind: SleepKind?
+
+    for session in relevant {
+      guard let end = session.endDate else { continue }
+      if let prevEnd = previousEnd, let prevKind = previousKind {
+        let gapMinutes = session.startDate.timeIntervalSince(prevEnd) / 60
+        let isValidWakeGap = gapMinutes >= 45 && gapMinutes <= 420
+        if isValidWakeGap {
+          if prevKind == .night && session.kind == .nap {
+            currentSlot = 0
+            if slotIndex == 0 {
+              samples.append(gapMinutes)
+            }
+          } else if prevKind == .nap && session.kind == .nap {
+            currentSlot += 1
+            if currentSlot == slotIndex {
+              samples.append(gapMinutes)
+            }
+          } else if prevKind == .nap && session.kind == .night {
+            currentSlot += 1
+            if currentSlot == slotIndex {
+              samples.append(gapMinutes)
+            }
+          }
+        }
+      }
+
+      if session.kind == .night {
+        let endHour = calendar.component(.hour, from: end)
+        if endHour >= defaultDayWakeStartHour && endHour <= 11 {
+          currentSlot = 0
+        }
+      }
+      previousEnd = end
+      previousKind = session.kind
+    }
+
+    return samples
+  }
+
+  private static func median(_ values: [Double]) -> Double? {
+    guard !values.isEmpty else { return nil }
+    let sorted = values.sorted()
+    let mid = sorted.count / 2
+    if sorted.count % 2 == 0 {
+      return (sorted[mid - 1] + sorted[mid]) / 2.0
+    }
+    return sorted[mid]
+  }
+}

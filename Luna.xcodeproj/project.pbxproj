@@ -1,0 +1,1093 @@
+// !$*UTF8*$!
+{
+	archiveVersion = 1;
+	classes = {
+	};
+	objectVersion = 77;
+	objects = {
+
+/* Begin PBXBuildFile section */
+		136EC6551C940EF3D07D8B9C /* LunaWatch.app in Embed Watch Content */ = {isa = PBXBuildFile; fileRef = F923379C216B30833E06A3D7 /* LunaWatch.app */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
+		192405372B38032B0EB041A5 /* LunaWidgets.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = 55E9D38C4309E382E7B42369 /* LunaWidgets.appex */; settings = {ATTRIBUTES = (CodeSignOnCopy, RemoveHeadersOnCopy, ); }; };
+		1B3D60F2982BF1035CFA748E /* DaysView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8A8C552DEA98DEB7BAC7C54B /* DaysView.swift */; };
+		1B7C2D429E163F8722DB5BA4 /* OnboardingView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3E52CFEBA15937725616C2E4 /* OnboardingView.swift */; };
+		1E0E4C19AE7C8B14D088693E /* LiveActivityManager.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3E9F4110B128FE934DE3AA01 /* LiveActivityManager.swift */; };
+		24E469F1333981E11A71FBAB /* CloudShareSheet.swift in Sources */ = {isa = PBXBuildFile; fileRef = BA5C12C2486EB7D53163F32F /* CloudShareSheet.swift */; };
+		26CC9114B4C9576A185692B8 /* WatchRootView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 83CFA2870B624C05F316B11C /* WatchRootView.swift */; };
+		2CED3AE29DF8516BEB2E7345 /* LunaCore in Frameworks */ = {isa = PBXBuildFile; productRef = 220A9C1B912AAFAF98D2D612 /* LunaCore */; };
+		2FD3D00D0BE5713FE25A5594 /* LunaCore in Frameworks */ = {isa = PBXBuildFile; productRef = 78FD07DDB927124417DE23E0 /* LunaCore */; };
+		311AB5F6054961048887E564 /* SleepIntents.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9D64CE4994F5B99164D50F87 /* SleepIntents.swift */; };
+		31A7041EA05EB5064B9FAE46 /* RootView.swift in Sources */ = {isa = PBXBuildFile; fileRef = A92C8CD8FF6D07C5B9137BB8 /* RootView.swift */; };
+		331C108E1AB6ECA264FCAEE4 /* LunaCore in Frameworks */ = {isa = PBXBuildFile; productRef = 9AC487911A9A76D72AAF7B5C /* LunaCore */; };
+		34B52E497A17DD60C40F9C2B /* LunaWatchWidgetsBundle.swift in Sources */ = {isa = PBXBuildFile; fileRef = 27A68064F8C8C51D9C20D568 /* LunaWatchWidgetsBundle.swift */; };
+		35408F9B23031A5F05635B6D /* LunaStorage in Frameworks */ = {isa = PBXBuildFile; productRef = 88285C182D86790005D27CD6 /* LunaStorage */; };
+		3B57E03DB0E600B7F218E4DB /* NightInsightsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = BC4BB97776BFEE1F5C7C0E61 /* NightInsightsView.swift */; };
+		407D26F196E764BDDFAEB61D /* LunaCore in Frameworks */ = {isa = PBXBuildFile; productRef = 028D5211C725AF38BDAAAF97 /* LunaCore */; };
+		4214A12EE724282C15905A8A /* SettingsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 65C456F30939AA2A8F8E3D61 /* SettingsView.swift */; };
+		42DE9EF9141F1EE8C2067933 /* SweetSpotWidget.swift in Sources */ = {isa = PBXBuildFile; fileRef = A62E379C4F6389A76DF52003 /* SweetSpotWidget.swift */; };
+		43FF18898E9A12D82BA1609C /* LunaApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = EDD5EB8EC342D7D1DF9D8ABD /* LunaApp.swift */; };
+		46732C2D42DFC4DFA9D73052 /* SessionEditorSheet.swift in Sources */ = {isa = PBXBuildFile; fileRef = CED2A83BBD7EF10EDC0A9C38 /* SessionEditorSheet.swift */; };
+		4938B4BE4B3401E67E16D065 /* NightInsightsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = BC4BB97776BFEE1F5C7C0E61 /* NightInsightsView.swift */; };
+		4BB2848F86B077BC42594465 /* CloudShareSheet.swift in Sources */ = {isa = PBXBuildFile; fileRef = BA5C12C2486EB7D53163F32F /* CloudShareSheet.swift */; };
+		5B7FE1C6748EBD559735CF83 /* LunaWatchWidgets.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = 742807A2B95FB9969E766059 /* LunaWatchWidgets.appex */; settings = {ATTRIBUTES = (CodeSignOnCopy, RemoveHeadersOnCopy, ); }; };
+		6BEFA102A0922A5F76FE85E9 /* SleepLiveActivity.swift in Sources */ = {isa = PBXBuildFile; fileRef = 37F331DD13B2D0165F6465B1 /* SleepLiveActivity.swift */; };
+		6E039BBFFCBE19CBB220C5DC /* LunaWidgetsBundle.swift in Sources */ = {isa = PBXBuildFile; fileRef = 16EE50FA94B5FE81252B9576 /* LunaWidgetsBundle.swift */; };
+		721A5AC4E41AB287A8ADA53B /* WakeWindowBar.swift in Sources */ = {isa = PBXBuildFile; fileRef = F9AF235AEF7AF8010962EC3B /* WakeWindowBar.swift */; };
+		77B100E2E73DBC48B901FD0D /* SleepPatternChart.swift in Sources */ = {isa = PBXBuildFile; fileRef = B2254BEB998AD34D7C7B9D5D /* SleepPatternChart.swift */; };
+		8276E9F94FA2CDF2882D42B9 /* SleepIntents.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9D64CE4994F5B99164D50F87 /* SleepIntents.swift */; };
+		828796D9E5C5E3AC705197DF /* SweetSpotNotificationScheduler.swift in Sources */ = {isa = PBXBuildFile; fileRef = B35F639D6609821AF531DCE1 /* SweetSpotNotificationScheduler.swift */; };
+		83368AD6EA2B24C4D8F9BE07 /* SessionEditorSheet.swift in Sources */ = {isa = PBXBuildFile; fileRef = CED2A83BBD7EF10EDC0A9C38 /* SessionEditorSheet.swift */; };
+		872B42332C03D37A3AA7F07D /* LunaTheme.swift in Sources */ = {isa = PBXBuildFile; fileRef = AF7DAD9EBEB424BC7E2BE582 /* LunaTheme.swift */; };
+		8F24D7CD41028AE90F325FDF /* LunaWidgetProvider.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6742AC6B718C29CAA6327C45 /* LunaWidgetProvider.swift */; };
+		9EFC2FC5FAC239C38E0B69BA /* SleepIntents.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9D64CE4994F5B99164D50F87 /* SleepIntents.swift */; };
+		A1E161F4B8CBBE12034C450F /* LunaWatchApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = B2A3D0BD0DE36B6299309116 /* LunaWatchApp.swift */; };
+		A3E15A972730BFC3E3923350 /* LunaStorage in Frameworks */ = {isa = PBXBuildFile; productRef = 83AFBD536CF2C90A036AD498 /* LunaStorage */; };
+		A6981A702CDC0A1F395D36FF /* WakeWindowBar.swift in Sources */ = {isa = PBXBuildFile; fileRef = F9AF235AEF7AF8010962EC3B /* WakeWindowBar.swift */; };
+		B5ED1B6C52AC29BF34B68881 /* LunaTheme.swift in Sources */ = {isa = PBXBuildFile; fileRef = AF7DAD9EBEB424BC7E2BE582 /* LunaTheme.swift */; };
+		B95140A3322BE393A3FC0BD0 /* TodayView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1F20233BBAB0CB07FC9545E0 /* TodayView.swift */; };
+		C383AD54FC83192F4540938D /* RootView.swift in Sources */ = {isa = PBXBuildFile; fileRef = A92C8CD8FF6D07C5B9137BB8 /* RootView.swift */; };
+		C80160DD88B3176CD469F1D5 /* LunaStorage in Frameworks */ = {isa = PBXBuildFile; productRef = 63E1EB01A16C6D3D5A1DF011 /* LunaStorage */; };
+		CBADAD1F9AD3947F3B4B4F0C /* LunaStorage in Frameworks */ = {isa = PBXBuildFile; productRef = 00947DC968181788D6897A8C /* LunaStorage */; };
+		CEA2AC958CF5A7C77492FC5D /* OnboardingView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3E52CFEBA15937725616C2E4 /* OnboardingView.swift */; };
+		D1D0627DF2D4D08DC7A2EB32 /* SettingsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 65C456F30939AA2A8F8E3D61 /* SettingsView.swift */; };
+		D462C020272183514729FC66 /* SleepIntents.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9D64CE4994F5B99164D50F87 /* SleepIntents.swift */; };
+		D5CF878D2E36BBD0799FAE0E /* DaysView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8A8C552DEA98DEB7BAC7C54B /* DaysView.swift */; };
+		DB3A24A907DFA6BF23CB9AB9 /* LiveActivityManager.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3E9F4110B128FE934DE3AA01 /* LiveActivityManager.swift */; };
+		DD643C12F37091C519ABFDDA /* SleepPatternChart.swift in Sources */ = {isa = PBXBuildFile; fileRef = B2254BEB998AD34D7C7B9D5D /* SleepPatternChart.swift */; };
+		DEA67B03C9CE5D2C18258D99 /* SweetSpotNotificationScheduler.swift in Sources */ = {isa = PBXBuildFile; fileRef = B35F639D6609821AF531DCE1 /* SweetSpotNotificationScheduler.swift */; };
+		E45CB8ECD25BB554E37BEAE2 /* LunaApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = EDD5EB8EC342D7D1DF9D8ABD /* LunaApp.swift */; };
+		F12680AC59CBA7D68C9C77DC /* TodayView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1F20233BBAB0CB07FC9545E0 /* TodayView.swift */; };
+		F5D16C3EEA12BAA8DBB232A8 /* LunaStorage in Frameworks */ = {isa = PBXBuildFile; productRef = 442FD6DF864E29CE4190E23C /* LunaStorage */; };
+		FD23D9414A2964401D639D28 /* LunaCore in Frameworks */ = {isa = PBXBuildFile; productRef = 3FC56ED1A96DE35E923F7477 /* LunaCore */; };
+/* End PBXBuildFile section */
+
+/* Begin PBXContainerItemProxy section */
+		0A3101A07353328FAC300FE9 /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = 17A65B085E12EE34B8A63E88 /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = F05E1BF236A9829FBD21CB64;
+			remoteInfo = LunaWidgets;
+		};
+		0ABA54A42C12DEE5B2E5AB11 /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = 17A65B085E12EE34B8A63E88 /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = A34920B9952DE8C8AB616E46;
+			remoteInfo = LunaWatchWidgets;
+		};
+		6D025E72179260F11FB3DB6D /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = 17A65B085E12EE34B8A63E88 /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = 59C9ADA3ED60F4DD6C8D46A6;
+			remoteInfo = LunaWatch;
+		};
+/* End PBXContainerItemProxy section */
+
+/* Begin PBXCopyFilesBuildPhase section */
+		7A0125B2815B530F1C1A8F8C /* Embed Watch Content */ = {
+			isa = PBXCopyFilesBuildPhase;
+			buildActionMask = 2147483647;
+			dstPath = "$(CONTENTS_FOLDER_PATH)/Watch";
+			dstSubfolderSpec = 16;
+			files = (
+				136EC6551C940EF3D07D8B9C /* LunaWatch.app in Embed Watch Content */,
+			);
+			name = "Embed Watch Content";
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		BC0BF3D75CABDCF5338D15E1 /* Embed Foundation Extensions */ = {
+			isa = PBXCopyFilesBuildPhase;
+			buildActionMask = 2147483647;
+			dstPath = "";
+			dstSubfolderSpec = 13;
+			files = (
+				5B7FE1C6748EBD559735CF83 /* LunaWatchWidgets.appex in Embed Foundation Extensions */,
+			);
+			name = "Embed Foundation Extensions";
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		C056C5B0A1C37CF562DDA802 /* Embed Foundation Extensions */ = {
+			isa = PBXCopyFilesBuildPhase;
+			buildActionMask = 2147483647;
+			dstPath = "";
+			dstSubfolderSpec = 13;
+			files = (
+				192405372B38032B0EB041A5 /* LunaWidgets.appex in Embed Foundation Extensions */,
+			);
+			name = "Embed Foundation Extensions";
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXCopyFilesBuildPhase section */
+
+/* Begin PBXFileReference section */
+		03D2FD9C273F3D916C29277A /* LunaKit */ = {isa = PBXFileReference; lastKnownFileType = folder; name = LunaKit; path = Packages/LunaKit; sourceTree = SOURCE_ROOT; };
+		16EE50FA94B5FE81252B9576 /* LunaWidgetsBundle.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LunaWidgetsBundle.swift; sourceTree = "<group>"; };
+		1F20233BBAB0CB07FC9545E0 /* TodayView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TodayView.swift; sourceTree = "<group>"; };
+		27A68064F8C8C51D9C20D568 /* LunaWatchWidgetsBundle.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LunaWatchWidgetsBundle.swift; sourceTree = "<group>"; };
+		37F331DD13B2D0165F6465B1 /* SleepLiveActivity.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SleepLiveActivity.swift; sourceTree = "<group>"; };
+		3E52CFEBA15937725616C2E4 /* OnboardingView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = OnboardingView.swift; sourceTree = "<group>"; };
+		3E9F4110B128FE934DE3AA01 /* LiveActivityManager.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LiveActivityManager.swift; sourceTree = "<group>"; };
+		55E9D38C4309E382E7B42369 /* LunaWidgets.appex */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = "wrapper.app-extension"; path = LunaWidgets.appex; sourceTree = BUILT_PRODUCTS_DIR; };
+		65C456F30939AA2A8F8E3D61 /* SettingsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SettingsView.swift; sourceTree = "<group>"; };
+		6742AC6B718C29CAA6327C45 /* LunaWidgetProvider.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LunaWidgetProvider.swift; sourceTree = "<group>"; };
+		742807A2B95FB9969E766059 /* LunaWatchWidgets.appex */ = {isa = PBXFileReference; explicitFileType = "wrapper.app-extension"; includeInIndex = 0; path = LunaWatchWidgets.appex; sourceTree = BUILT_PRODUCTS_DIR; };
+		83CFA2870B624C05F316B11C /* WatchRootView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WatchRootView.swift; sourceTree = "<group>"; };
+		8A8C552DEA98DEB7BAC7C54B /* DaysView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DaysView.swift; sourceTree = "<group>"; };
+		9D64CE4994F5B99164D50F87 /* SleepIntents.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SleepIntents.swift; sourceTree = "<group>"; };
+		A62E379C4F6389A76DF52003 /* SweetSpotWidget.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SweetSpotWidget.swift; sourceTree = "<group>"; };
+		A92C8CD8FF6D07C5B9137BB8 /* RootView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RootView.swift; sourceTree = "<group>"; };
+		AF7DAD9EBEB424BC7E2BE582 /* LunaTheme.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LunaTheme.swift; sourceTree = "<group>"; };
+		B2254BEB998AD34D7C7B9D5D /* SleepPatternChart.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SleepPatternChart.swift; sourceTree = "<group>"; };
+		B2A3D0BD0DE36B6299309116 /* LunaWatchApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LunaWatchApp.swift; sourceTree = "<group>"; };
+		B35F639D6609821AF531DCE1 /* SweetSpotNotificationScheduler.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SweetSpotNotificationScheduler.swift; sourceTree = "<group>"; };
+		BA5C12C2486EB7D53163F32F /* CloudShareSheet.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CloudShareSheet.swift; sourceTree = "<group>"; };
+		BC4BB97776BFEE1F5C7C0E61 /* NightInsightsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NightInsightsView.swift; sourceTree = "<group>"; };
+		CED2A83BBD7EF10EDC0A9C38 /* SessionEditorSheet.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SessionEditorSheet.swift; sourceTree = "<group>"; };
+		D399E4DA6B951325F78CD25C /* Luna.app */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = wrapper.application; path = Luna.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		E5AF5A2F780F7663CD8E02E7 /* LunaMac.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = LunaMac.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		EDD5EB8EC342D7D1DF9D8ABD /* LunaApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LunaApp.swift; sourceTree = "<group>"; };
+		F923379C216B30833E06A3D7 /* LunaWatch.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = LunaWatch.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		F9AF235AEF7AF8010962EC3B /* WakeWindowBar.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WakeWindowBar.swift; sourceTree = "<group>"; };
+/* End PBXFileReference section */
+
+/* Begin PBXFrameworksBuildPhase section */
+		10B8E8A0858A53041D4D9C80 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				2FD3D00D0BE5713FE25A5594 /* LunaCore in Frameworks */,
+				A3E15A972730BFC3E3923350 /* LunaStorage in Frameworks */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		1B77FB904326F37F2005EAD0 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				FD23D9414A2964401D639D28 /* LunaCore in Frameworks */,
+				35408F9B23031A5F05635B6D /* LunaStorage in Frameworks */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		497C785CE31D6B937BE0FE56 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				331C108E1AB6ECA264FCAEE4 /* LunaCore in Frameworks */,
+				F5D16C3EEA12BAA8DBB232A8 /* LunaStorage in Frameworks */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		89E4B187F559B4E3A80D850A /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				407D26F196E764BDDFAEB61D /* LunaCore in Frameworks */,
+				CBADAD1F9AD3947F3B4B4F0C /* LunaStorage in Frameworks */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		CF2A1C977F1165A7B0A7FC49 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				2CED3AE29DF8516BEB2E7345 /* LunaCore in Frameworks */,
+				C80160DD88B3176CD469F1D5 /* LunaStorage in Frameworks */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXFrameworksBuildPhase section */
+
+/* Begin PBXGroup section */
+		0D4C7BDF51DD2C55427AFC13 /* LunaWatch */ = {
+			isa = PBXGroup;
+			children = (
+				B2A3D0BD0DE36B6299309116 /* LunaWatchApp.swift */,
+				83CFA2870B624C05F316B11C /* WatchRootView.swift */,
+			);
+			path = LunaWatch;
+			sourceTree = "<group>";
+		};
+		0E258EAC185F83A209546F0A /* Products */ = {
+			isa = PBXGroup;
+			children = (
+				D399E4DA6B951325F78CD25C /* Luna.app */,
+				E5AF5A2F780F7663CD8E02E7 /* LunaMac.app */,
+				F923379C216B30833E06A3D7 /* LunaWatch.app */,
+				742807A2B95FB9969E766059 /* LunaWatchWidgets.appex */,
+				55E9D38C4309E382E7B42369 /* LunaWidgets.appex */,
+			);
+			name = Products;
+			sourceTree = "<group>";
+		};
+		3340032AFB3D9AC0E0CB9415 /* Theme */ = {
+			isa = PBXGroup;
+			children = (
+				AF7DAD9EBEB424BC7E2BE582 /* LunaTheme.swift */,
+			);
+			path = Theme;
+			sourceTree = "<group>";
+		};
+		42C37AA31FD0838EE84066D7 /* App */ = {
+			isa = PBXGroup;
+			children = (
+				EDD5EB8EC342D7D1DF9D8ABD /* LunaApp.swift */,
+				A92C8CD8FF6D07C5B9137BB8 /* RootView.swift */,
+			);
+			path = App;
+			sourceTree = "<group>";
+		};
+		4A42AD7DA1B4FF9E55001A59 /* Settings */ = {
+			isa = PBXGroup;
+			children = (
+				3E52CFEBA15937725616C2E4 /* OnboardingView.swift */,
+				65C456F30939AA2A8F8E3D61 /* SettingsView.swift */,
+			);
+			path = Settings;
+			sourceTree = "<group>";
+		};
+		506844D472B8641D67216912 /* Days */ = {
+			isa = PBXGroup;
+			children = (
+				8A8C552DEA98DEB7BAC7C54B /* DaysView.swift */,
+			);
+			path = Days;
+			sourceTree = "<group>";
+		};
+		52B6F07583DF410C8F6C272F /* Sources */ = {
+			isa = PBXGroup;
+			children = (
+				F8012C0FD929AA72146D2B8E /* LunaApp */,
+				C625E46C2FF8A0CA7C8AD097 /* LunaIntents */,
+				0D4C7BDF51DD2C55427AFC13 /* LunaWatch */,
+				ECAA587AAA7F60753292C271 /* LunaWatchWidgets */,
+				F8DB03ACB03E034280802AF7 /* LunaWidgets */,
+			);
+			path = Sources;
+			sourceTree = "<group>";
+		};
+		8F649F00A725512F7B4B6973 /* Today */ = {
+			isa = PBXGroup;
+			children = (
+				CED2A83BBD7EF10EDC0A9C38 /* SessionEditorSheet.swift */,
+				1F20233BBAB0CB07FC9545E0 /* TodayView.swift */,
+			);
+			path = Today;
+			sourceTree = "<group>";
+		};
+		BCE224A24DD6FDE472019650 = {
+			isa = PBXGroup;
+			children = (
+				E2F2FEB1FE00AF2E89C09804 /* Packages */,
+				52B6F07583DF410C8F6C272F /* Sources */,
+				0E258EAC185F83A209546F0A /* Products */,
+			);
+			sourceTree = "<group>";
+		};
+		C625E46C2FF8A0CA7C8AD097 /* LunaIntents */ = {
+			isa = PBXGroup;
+			children = (
+				9D64CE4994F5B99164D50F87 /* SleepIntents.swift */,
+			);
+			path = LunaIntents;
+			sourceTree = "<group>";
+		};
+		C6C96F327A158EC32C91F9CB /* Services */ = {
+			isa = PBXGroup;
+			children = (
+				BA5C12C2486EB7D53163F32F /* CloudShareSheet.swift */,
+				3E9F4110B128FE934DE3AA01 /* LiveActivityManager.swift */,
+				B35F639D6609821AF531DCE1 /* SweetSpotNotificationScheduler.swift */,
+			);
+			path = Services;
+			sourceTree = "<group>";
+		};
+		D213069DD3FF0B5D5D79D356 /* Components */ = {
+			isa = PBXGroup;
+			children = (
+				B2254BEB998AD34D7C7B9D5D /* SleepPatternChart.swift */,
+				F9AF235AEF7AF8010962EC3B /* WakeWindowBar.swift */,
+			);
+			path = Components;
+			sourceTree = "<group>";
+		};
+		E2F2FEB1FE00AF2E89C09804 /* Packages */ = {
+			isa = PBXGroup;
+			children = (
+				03D2FD9C273F3D916C29277A /* LunaKit */,
+			);
+			path = Packages;
+			sourceTree = "<group>";
+		};
+		E4BE81A906D34FADCD0AF7C5 /* Features */ = {
+			isa = PBXGroup;
+			children = (
+				506844D472B8641D67216912 /* Days */,
+				ECF19FFCE657067069260387 /* Nights */,
+				4A42AD7DA1B4FF9E55001A59 /* Settings */,
+				8F649F00A725512F7B4B6973 /* Today */,
+			);
+			path = Features;
+			sourceTree = "<group>";
+		};
+		ECAA587AAA7F60753292C271 /* LunaWatchWidgets */ = {
+			isa = PBXGroup;
+			children = (
+				27A68064F8C8C51D9C20D568 /* LunaWatchWidgetsBundle.swift */,
+			);
+			path = LunaWatchWidgets;
+			sourceTree = "<group>";
+		};
+		ECF19FFCE657067069260387 /* Nights */ = {
+			isa = PBXGroup;
+			children = (
+				BC4BB97776BFEE1F5C7C0E61 /* NightInsightsView.swift */,
+			);
+			path = Nights;
+			sourceTree = "<group>";
+		};
+		F8012C0FD929AA72146D2B8E /* LunaApp */ = {
+			isa = PBXGroup;
+			children = (
+				42C37AA31FD0838EE84066D7 /* App */,
+				D213069DD3FF0B5D5D79D356 /* Components */,
+				E4BE81A906D34FADCD0AF7C5 /* Features */,
+				C6C96F327A158EC32C91F9CB /* Services */,
+				3340032AFB3D9AC0E0CB9415 /* Theme */,
+			);
+			path = LunaApp;
+			sourceTree = "<group>";
+		};
+		F8DB03ACB03E034280802AF7 /* LunaWidgets */ = {
+			isa = PBXGroup;
+			children = (
+				6742AC6B718C29CAA6327C45 /* LunaWidgetProvider.swift */,
+				16EE50FA94B5FE81252B9576 /* LunaWidgetsBundle.swift */,
+				37F331DD13B2D0165F6465B1 /* SleepLiveActivity.swift */,
+				A62E379C4F6389A76DF52003 /* SweetSpotWidget.swift */,
+			);
+			path = LunaWidgets;
+			sourceTree = "<group>";
+		};
+/* End PBXGroup section */
+
+/* Begin PBXNativeTarget section */
+		59C9ADA3ED60F4DD6C8D46A6 /* LunaWatch */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = 67AD3055BB622ADEB25AA922 /* Build configuration list for PBXNativeTarget "LunaWatch" */;
+			buildPhases = (
+				0074B6BD851D79A617631EFB /* Sources */,
+				1B77FB904326F37F2005EAD0 /* Frameworks */,
+				BC0BF3D75CABDCF5338D15E1 /* Embed Foundation Extensions */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+				13470BD7DF4D3C38800D1079 /* PBXTargetDependency */,
+			);
+			name = LunaWatch;
+			packageProductDependencies = (
+				3FC56ED1A96DE35E923F7477 /* LunaCore */,
+				88285C182D86790005D27CD6 /* LunaStorage */,
+			);
+			productName = LunaWatch;
+			productReference = F923379C216B30833E06A3D7 /* LunaWatch.app */;
+			productType = "com.apple.product-type.application";
+		};
+		8109C0420668F92A80B7E53C /* LunaMac */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = 4683251F03AB5C5F6297D339 /* Build configuration list for PBXNativeTarget "LunaMac" */;
+			buildPhases = (
+				387B6A2C1372BAB1D6FBF28F /* Sources */,
+				CF2A1C977F1165A7B0A7FC49 /* Frameworks */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+			);
+			name = LunaMac;
+			packageProductDependencies = (
+				220A9C1B912AAFAF98D2D612 /* LunaCore */,
+				63E1EB01A16C6D3D5A1DF011 /* LunaStorage */,
+			);
+			productName = LunaMac;
+			productReference = E5AF5A2F780F7663CD8E02E7 /* LunaMac.app */;
+			productType = "com.apple.product-type.application";
+		};
+		A34920B9952DE8C8AB616E46 /* LunaWatchWidgets */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = 0B4D019B73BA52F3F9179FE0 /* Build configuration list for PBXNativeTarget "LunaWatchWidgets" */;
+			buildPhases = (
+				09D072E13AF5A66B417A3A2A /* Sources */,
+				89E4B187F559B4E3A80D850A /* Frameworks */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+			);
+			name = LunaWatchWidgets;
+			packageProductDependencies = (
+				028D5211C725AF38BDAAAF97 /* LunaCore */,
+				00947DC968181788D6897A8C /* LunaStorage */,
+			);
+			productName = LunaWatchWidgets;
+			productReference = 742807A2B95FB9969E766059 /* LunaWatchWidgets.appex */;
+			productType = "com.apple.product-type.app-extension";
+		};
+		EDEBD772AE9343A01D9935A3 /* Luna */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = 402FB2144CA133517A0F616E /* Build configuration list for PBXNativeTarget "Luna" */;
+			buildPhases = (
+				52D303B0782F30C5862FA0FC /* Sources */,
+				10B8E8A0858A53041D4D9C80 /* Frameworks */,
+				C056C5B0A1C37CF562DDA802 /* Embed Foundation Extensions */,
+				7A0125B2815B530F1C1A8F8C /* Embed Watch Content */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+				F37ECD333773F032F7D70CD5 /* PBXTargetDependency */,
+				A55A97039D868182E4B108C6 /* PBXTargetDependency */,
+			);
+			name = Luna;
+			packageProductDependencies = (
+				78FD07DDB927124417DE23E0 /* LunaCore */,
+				83AFBD536CF2C90A036AD498 /* LunaStorage */,
+			);
+			productName = Luna;
+			productReference = D399E4DA6B951325F78CD25C /* Luna.app */;
+			productType = "com.apple.product-type.application";
+		};
+		F05E1BF236A9829FBD21CB64 /* LunaWidgets */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = 81E1B1FDAB3D46EC602BBCB0 /* Build configuration list for PBXNativeTarget "LunaWidgets" */;
+			buildPhases = (
+				88FBF709E63CBE44288522E9 /* Sources */,
+				497C785CE31D6B937BE0FE56 /* Frameworks */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+			);
+			name = LunaWidgets;
+			packageProductDependencies = (
+				9AC487911A9A76D72AAF7B5C /* LunaCore */,
+				442FD6DF864E29CE4190E23C /* LunaStorage */,
+			);
+			productName = LunaWidgets;
+			productReference = 55E9D38C4309E382E7B42369 /* LunaWidgets.appex */;
+			productType = "com.apple.product-type.app-extension";
+		};
+/* End PBXNativeTarget section */
+
+/* Begin PBXProject section */
+		17A65B085E12EE34B8A63E88 /* Project object */ = {
+			isa = PBXProject;
+			attributes = {
+				BuildIndependentTargetsInParallel = YES;
+				LastUpgradeCheck = 1430;
+				TargetAttributes = {
+					59C9ADA3ED60F4DD6C8D46A6 = {
+						DevelopmentTeam = NZN9M2VV5J;
+						ProvisioningStyle = Automatic;
+					};
+					8109C0420668F92A80B7E53C = {
+						DevelopmentTeam = NZN9M2VV5J;
+						ProvisioningStyle = Automatic;
+					};
+					A34920B9952DE8C8AB616E46 = {
+						DevelopmentTeam = NZN9M2VV5J;
+						ProvisioningStyle = Automatic;
+					};
+					EDEBD772AE9343A01D9935A3 = {
+						DevelopmentTeam = NZN9M2VV5J;
+						ProvisioningStyle = Automatic;
+					};
+					F05E1BF236A9829FBD21CB64 = {
+						DevelopmentTeam = NZN9M2VV5J;
+						ProvisioningStyle = Automatic;
+					};
+				};
+			};
+			buildConfigurationList = 9C7285D4C14B8A8DF926CBB7 /* Build configuration list for PBXProject "Luna" */;
+			developmentRegion = en;
+			hasScannedForEncodings = 0;
+			knownRegions = (
+				Base,
+				en,
+			);
+			mainGroup = BCE224A24DD6FDE472019650;
+			minimizedProjectReferenceProxies = 1;
+			packageReferences = (
+				F2EFE5926D15A84B7A2BC680 /* XCLocalSwiftPackageReference "Packages/LunaKit" */,
+			);
+			preferredProjectObjectVersion = 77;
+			productRefGroup = 0E258EAC185F83A209546F0A /* Products */;
+			projectDirPath = "";
+			projectRoot = "";
+			targets = (
+				EDEBD772AE9343A01D9935A3 /* Luna */,
+				8109C0420668F92A80B7E53C /* LunaMac */,
+				F05E1BF236A9829FBD21CB64 /* LunaWidgets */,
+				59C9ADA3ED60F4DD6C8D46A6 /* LunaWatch */,
+				A34920B9952DE8C8AB616E46 /* LunaWatchWidgets */,
+			);
+		};
+/* End PBXProject section */
+
+/* Begin PBXSourcesBuildPhase section */
+		0074B6BD851D79A617631EFB /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				A1E161F4B8CBBE12034C450F /* LunaWatchApp.swift in Sources */,
+				8276E9F94FA2CDF2882D42B9 /* SleepIntents.swift in Sources */,
+				26CC9114B4C9576A185692B8 /* WatchRootView.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		09D072E13AF5A66B417A3A2A /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				34B52E497A17DD60C40F9C2B /* LunaWatchWidgetsBundle.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		387B6A2C1372BAB1D6FBF28F /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				24E469F1333981E11A71FBAB /* CloudShareSheet.swift in Sources */,
+				1B3D60F2982BF1035CFA748E /* DaysView.swift in Sources */,
+				1E0E4C19AE7C8B14D088693E /* LiveActivityManager.swift in Sources */,
+				E45CB8ECD25BB554E37BEAE2 /* LunaApp.swift in Sources */,
+				B5ED1B6C52AC29BF34B68881 /* LunaTheme.swift in Sources */,
+				4938B4BE4B3401E67E16D065 /* NightInsightsView.swift in Sources */,
+				1B7C2D429E163F8722DB5BA4 /* OnboardingView.swift in Sources */,
+				C383AD54FC83192F4540938D /* RootView.swift in Sources */,
+				83368AD6EA2B24C4D8F9BE07 /* SessionEditorSheet.swift in Sources */,
+				4214A12EE724282C15905A8A /* SettingsView.swift in Sources */,
+				9EFC2FC5FAC239C38E0B69BA /* SleepIntents.swift in Sources */,
+				DD643C12F37091C519ABFDDA /* SleepPatternChart.swift in Sources */,
+				828796D9E5C5E3AC705197DF /* SweetSpotNotificationScheduler.swift in Sources */,
+				B95140A3322BE393A3FC0BD0 /* TodayView.swift in Sources */,
+				A6981A702CDC0A1F395D36FF /* WakeWindowBar.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		52D303B0782F30C5862FA0FC /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				4BB2848F86B077BC42594465 /* CloudShareSheet.swift in Sources */,
+				D5CF878D2E36BBD0799FAE0E /* DaysView.swift in Sources */,
+				DB3A24A907DFA6BF23CB9AB9 /* LiveActivityManager.swift in Sources */,
+				43FF18898E9A12D82BA1609C /* LunaApp.swift in Sources */,
+				872B42332C03D37A3AA7F07D /* LunaTheme.swift in Sources */,
+				3B57E03DB0E600B7F218E4DB /* NightInsightsView.swift in Sources */,
+				CEA2AC958CF5A7C77492FC5D /* OnboardingView.swift in Sources */,
+				31A7041EA05EB5064B9FAE46 /* RootView.swift in Sources */,
+				46732C2D42DFC4DFA9D73052 /* SessionEditorSheet.swift in Sources */,
+				D1D0627DF2D4D08DC7A2EB32 /* SettingsView.swift in Sources */,
+				D462C020272183514729FC66 /* SleepIntents.swift in Sources */,
+				77B100E2E73DBC48B901FD0D /* SleepPatternChart.swift in Sources */,
+				DEA67B03C9CE5D2C18258D99 /* SweetSpotNotificationScheduler.swift in Sources */,
+				F12680AC59CBA7D68C9C77DC /* TodayView.swift in Sources */,
+				721A5AC4E41AB287A8ADA53B /* WakeWindowBar.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		88FBF709E63CBE44288522E9 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				8F24D7CD41028AE90F325FDF /* LunaWidgetProvider.swift in Sources */,
+				6E039BBFFCBE19CBB220C5DC /* LunaWidgetsBundle.swift in Sources */,
+				311AB5F6054961048887E564 /* SleepIntents.swift in Sources */,
+				6BEFA102A0922A5F76FE85E9 /* SleepLiveActivity.swift in Sources */,
+				42DE9EF9141F1EE8C2067933 /* SweetSpotWidget.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXSourcesBuildPhase section */
+
+/* Begin PBXTargetDependency section */
+		13470BD7DF4D3C38800D1079 /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = A34920B9952DE8C8AB616E46 /* LunaWatchWidgets */;
+			targetProxy = 0ABA54A42C12DEE5B2E5AB11 /* PBXContainerItemProxy */;
+		};
+		A55A97039D868182E4B108C6 /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = 59C9ADA3ED60F4DD6C8D46A6 /* LunaWatch */;
+			targetProxy = 6D025E72179260F11FB3DB6D /* PBXContainerItemProxy */;
+		};
+		F37ECD333773F032F7D70CD5 /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = F05E1BF236A9829FBD21CB64 /* LunaWidgets */;
+			targetProxy = 0A3101A07353328FAC300FE9 /* PBXContainerItemProxy */;
+		};
+/* End PBXTargetDependency section */
+
+/* Begin XCBuildConfiguration section */
+		1969CB8D53AF6852AF716F72 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ALWAYS_SEARCH_USER_PATHS = NO;
+				CLANG_ANALYZER_NONNULL = YES;
+				CLANG_ANALYZER_NUMBER_OBJECT_CONVERSION = YES_AGGRESSIVE;
+				CLANG_CXX_LANGUAGE_STANDARD = "gnu++14";
+				CLANG_CXX_LIBRARY = "libc++";
+				CLANG_ENABLE_MODULES = YES;
+				CLANG_ENABLE_OBJC_ARC = YES;
+				CLANG_ENABLE_OBJC_WEAK = YES;
+				CLANG_WARN_BLOCK_CAPTURE_AUTORELEASING = YES;
+				CLANG_WARN_BOOL_CONVERSION = YES;
+				CLANG_WARN_COMMA = YES;
+				CLANG_WARN_CONSTANT_CONVERSION = YES;
+				CLANG_WARN_DEPRECATED_OBJC_IMPLEMENTATIONS = YES;
+				CLANG_WARN_DIRECT_OBJC_ISA_USAGE = YES_ERROR;
+				CLANG_WARN_DOCUMENTATION_COMMENTS = YES;
+				CLANG_WARN_EMPTY_BODY = YES;
+				CLANG_WARN_ENUM_CONVERSION = YES;
+				CLANG_WARN_INFINITE_RECURSION = YES;
+				CLANG_WARN_INT_CONVERSION = YES;
+				CLANG_WARN_NON_LITERAL_NULL_CONVERSION = YES;
+				CLANG_WARN_OBJC_IMPLICIT_RETAIN_SELF = YES;
+				CLANG_WARN_OBJC_LITERAL_CONVERSION = YES;
+				CLANG_WARN_OBJC_ROOT_CLASS = YES_ERROR;
+				CLANG_WARN_QUOTED_INCLUDE_IN_FRAMEWORK_HEADER = YES;
+				CLANG_WARN_RANGE_LOOP_ANALYSIS = YES;
+				CLANG_WARN_STRICT_PROTOTYPES = YES;
+				CLANG_WARN_SUSPICIOUS_MOVE = YES;
+				CLANG_WARN_UNGUARDED_AVAILABILITY = YES_AGGRESSIVE;
+				CLANG_WARN_UNREACHABLE_CODE = YES;
+				CLANG_WARN__DUPLICATE_METHOD_MATCH = YES;
+				CODE_SIGN_STYLE = Automatic;
+				COPY_PHASE_STRIP = NO;
+				CURRENT_PROJECT_VERSION = 1;
+				DEBUG_INFORMATION_FORMAT = "dwarf-with-dsym";
+				DEVELOPMENT_TEAM = NZN9M2VV5J;
+				ENABLE_NS_ASSERTIONS = NO;
+				ENABLE_STRICT_OBJC_MSGSEND = YES;
+				GCC_C_LANGUAGE_STANDARD = gnu11;
+				GCC_NO_COMMON_BLOCKS = YES;
+				GCC_WARN_64_TO_32_BIT_CONVERSION = YES;
+				GCC_WARN_ABOUT_RETURN_TYPE = YES_ERROR;
+				GCC_WARN_UNDECLARED_SELECTOR = YES;
+				GCC_WARN_UNINITIALIZED_AUTOS = YES_AGGRESSIVE;
+				GCC_WARN_UNUSED_FUNCTION = YES;
+				GCC_WARN_UNUSED_VARIABLE = YES;
+				IPHONEOS_DEPLOYMENT_TARGET = 26.0;
+				MACOSX_DEPLOYMENT_TARGET = 26.0;
+				MARKETING_VERSION = 1.0.0;
+				MTL_ENABLE_DEBUG_INFO = NO;
+				MTL_FAST_MATH = YES;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SWIFT_COMPILATION_MODE = wholemodule;
+				SWIFT_OPTIMIZATION_LEVEL = "-O";
+				SWIFT_VERSION = 6.0;
+				WATCHOS_DEPLOYMENT_TARGET = 26.0;
+			};
+			name = Release;
+		};
+		3F779F6FED0156BB10755CDD /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				APPLICATION_EXTENSION_API_ONLY = YES;
+				CODE_SIGN_ENTITLEMENTS = Config/Entitlements/LunaWidgets.entitlements;
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_FILE = "Config/Info-Widgets.plist";
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@executable_path/../../Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = com.maxgariepy.luna.widgets;
+				PRODUCT_NAME = LunaWidgets;
+				SDKROOT = iphoneos;
+				SKIP_INSTALL = YES;
+				TARGETED_DEVICE_FAMILY = "1,2";
+			};
+			name = Release;
+		};
+		6BB921729C9A48B1C235A6D6 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				APPLICATION_EXTENSION_API_ONLY = YES;
+				CODE_SIGN_ENTITLEMENTS = Config/Entitlements/LunaWidgets.entitlements;
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_FILE = "Config/Info-Widgets.plist";
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@executable_path/../../Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = com.maxgariepy.luna.widgets;
+				PRODUCT_NAME = LunaWidgets;
+				SDKROOT = iphoneos;
+				SKIP_INSTALL = YES;
+				TARGETED_DEVICE_FAMILY = "1,2";
+			};
+			name = Debug;
+		};
+		84D2771497886F76A490F2BD /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				CODE_SIGN_ENTITLEMENTS = Config/Entitlements/Luna.entitlements;
+				CODE_SIGN_IDENTITY = "iPhone Developer";
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_FILE = "Config/Info-iOS.plist";
+				INFOPLIST_KEY_CFBundleDisplayName = Luna;
+				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
+				INFOPLIST_KEY_UILaunchScreen_Generation = YES;
+				INFOPLIST_KEY_UISupportedInterfaceOrientations_iPad = (
+					UIInterfaceOrientationPortrait,
+					UIInterfaceOrientationPortraitUpsideDown,
+					UIInterfaceOrientationLandscapeLeft,
+					UIInterfaceOrientationLandscapeRight,
+				);
+				INFOPLIST_KEY_UISupportedInterfaceOrientations_iPhone = (
+					UIInterfaceOrientationPortrait,
+				);
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = com.maxgariepy.luna;
+				PRODUCT_NAME = Luna;
+				SDKROOT = iphoneos;
+				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
+				TARGETED_DEVICE_FAMILY = "1,2";
+			};
+			name = Debug;
+		};
+		987A7BF23218EA1033BD87F8 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				CODE_SIGN_ENTITLEMENTS = Config/Entitlements/LunaMac.entitlements;
+				COMBINE_HIDPI_IMAGES = YES;
+				ENABLE_HARDENED_RUNTIME = YES;
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_FILE = "Config/Info-macOS.plist";
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/../Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = com.maxgariepy.luna;
+				PRODUCT_NAME = Luna;
+				SDKROOT = macosx;
+			};
+			name = Debug;
+		};
+		A656E583166AE2A51EF0E151 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ALWAYS_SEARCH_USER_PATHS = NO;
+				CLANG_ANALYZER_NONNULL = YES;
+				CLANG_ANALYZER_NUMBER_OBJECT_CONVERSION = YES_AGGRESSIVE;
+				CLANG_CXX_LANGUAGE_STANDARD = "gnu++14";
+				CLANG_CXX_LIBRARY = "libc++";
+				CLANG_ENABLE_MODULES = YES;
+				CLANG_ENABLE_OBJC_ARC = YES;
+				CLANG_ENABLE_OBJC_WEAK = YES;
+				CLANG_WARN_BLOCK_CAPTURE_AUTORELEASING = YES;
+				CLANG_WARN_BOOL_CONVERSION = YES;
+				CLANG_WARN_COMMA = YES;
+				CLANG_WARN_CONSTANT_CONVERSION = YES;
+				CLANG_WARN_DEPRECATED_OBJC_IMPLEMENTATIONS = YES;
+				CLANG_WARN_DIRECT_OBJC_ISA_USAGE = YES_ERROR;
+				CLANG_WARN_DOCUMENTATION_COMMENTS = YES;
+				CLANG_WARN_EMPTY_BODY = YES;
+				CLANG_WARN_ENUM_CONVERSION = YES;
+				CLANG_WARN_INFINITE_RECURSION = YES;
+				CLANG_WARN_INT_CONVERSION = YES;
+				CLANG_WARN_NON_LITERAL_NULL_CONVERSION = YES;
+				CLANG_WARN_OBJC_IMPLICIT_RETAIN_SELF = YES;
+				CLANG_WARN_OBJC_LITERAL_CONVERSION = YES;
+				CLANG_WARN_OBJC_ROOT_CLASS = YES_ERROR;
+				CLANG_WARN_QUOTED_INCLUDE_IN_FRAMEWORK_HEADER = YES;
+				CLANG_WARN_RANGE_LOOP_ANALYSIS = YES;
+				CLANG_WARN_STRICT_PROTOTYPES = YES;
+				CLANG_WARN_SUSPICIOUS_MOVE = YES;
+				CLANG_WARN_UNGUARDED_AVAILABILITY = YES_AGGRESSIVE;
+				CLANG_WARN_UNREACHABLE_CODE = YES;
+				CLANG_WARN__DUPLICATE_METHOD_MATCH = YES;
+				CODE_SIGN_STYLE = Automatic;
+				COPY_PHASE_STRIP = NO;
+				CURRENT_PROJECT_VERSION = 1;
+				DEBUG_INFORMATION_FORMAT = dwarf;
+				DEVELOPMENT_TEAM = NZN9M2VV5J;
+				ENABLE_STRICT_OBJC_MSGSEND = YES;
+				ENABLE_TESTABILITY = YES;
+				GCC_C_LANGUAGE_STANDARD = gnu11;
+				GCC_DYNAMIC_NO_PIC = NO;
+				GCC_NO_COMMON_BLOCKS = YES;
+				GCC_OPTIMIZATION_LEVEL = 0;
+				GCC_PREPROCESSOR_DEFINITIONS = (
+					"$(inherited)",
+					"DEBUG=1",
+				);
+				GCC_WARN_64_TO_32_BIT_CONVERSION = YES;
+				GCC_WARN_ABOUT_RETURN_TYPE = YES_ERROR;
+				GCC_WARN_UNDECLARED_SELECTOR = YES;
+				GCC_WARN_UNINITIALIZED_AUTOS = YES_AGGRESSIVE;
+				GCC_WARN_UNUSED_FUNCTION = YES;
+				GCC_WARN_UNUSED_VARIABLE = YES;
+				IPHONEOS_DEPLOYMENT_TARGET = 26.0;
+				MACOSX_DEPLOYMENT_TARGET = 26.0;
+				MARKETING_VERSION = 1.0.0;
+				MTL_ENABLE_DEBUG_INFO = INCLUDE_SOURCE;
+				MTL_FAST_MATH = YES;
+				ONLY_ACTIVE_ARCH = YES;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SWIFT_ACTIVE_COMPILATION_CONDITIONS = DEBUG;
+				SWIFT_OPTIMIZATION_LEVEL = "-Onone";
+				SWIFT_VERSION = 6.0;
+				WATCHOS_DEPLOYMENT_TARGET = 26.0;
+			};
+			name = Debug;
+		};
+		A7DA873A25DB99C6EA843F5D /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				CODE_SIGN_ENTITLEMENTS = Config/Entitlements/LunaWatch.entitlements;
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_FILE = "Config/Info-Watch.plist";
+				INFOPLIST_KEY_CFBundleDisplayName = Luna;
+				PRODUCT_BUNDLE_IDENTIFIER = com.maxgariepy.luna.watchkitapp;
+				PRODUCT_NAME = LunaWatch;
+				SDKROOT = watchos;
+				SKIP_INSTALL = YES;
+				SUPPORTED_PLATFORMS = "watchos watchsimulator";
+				TARGETED_DEVICE_FAMILY = 4;
+			};
+			name = Release;
+		};
+		CFE1A7759DE76DF3F745439C /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				APPLICATION_EXTENSION_API_ONLY = YES;
+				CODE_SIGN_ENTITLEMENTS = Config/Entitlements/LunaWatchWidgets.entitlements;
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_FILE = "Config/Info-WatchWidgets.plist";
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@executable_path/../../Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = com.maxgariepy.luna.watchkitapp.widgets;
+				PRODUCT_NAME = LunaWatchWidgets;
+				SDKROOT = watchos;
+				SKIP_INSTALL = YES;
+				SUPPORTED_PLATFORMS = "watchos watchsimulator";
+				TARGETED_DEVICE_FAMILY = 4;
+			};
+			name = Debug;
+		};
+		E4B091AB0A6F3EA401007C21 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				CODE_SIGN_ENTITLEMENTS = Config/Entitlements/Luna.entitlements;
+				CODE_SIGN_IDENTITY = "iPhone Developer";
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_FILE = "Config/Info-iOS.plist";
+				INFOPLIST_KEY_CFBundleDisplayName = Luna;
+				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
+				INFOPLIST_KEY_UILaunchScreen_Generation = YES;
+				INFOPLIST_KEY_UISupportedInterfaceOrientations_iPad = (
+					UIInterfaceOrientationPortrait,
+					UIInterfaceOrientationPortraitUpsideDown,
+					UIInterfaceOrientationLandscapeLeft,
+					UIInterfaceOrientationLandscapeRight,
+				);
+				INFOPLIST_KEY_UISupportedInterfaceOrientations_iPhone = (
+					UIInterfaceOrientationPortrait,
+				);
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = com.maxgariepy.luna;
+				PRODUCT_NAME = Luna;
+				SDKROOT = iphoneos;
+				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
+				TARGETED_DEVICE_FAMILY = "1,2";
+			};
+			name = Release;
+		};
+		E6EB00D2C426D9FC3B9221FE /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				CODE_SIGN_ENTITLEMENTS = Config/Entitlements/LunaWatch.entitlements;
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_FILE = "Config/Info-Watch.plist";
+				INFOPLIST_KEY_CFBundleDisplayName = Luna;
+				PRODUCT_BUNDLE_IDENTIFIER = com.maxgariepy.luna.watchkitapp;
+				PRODUCT_NAME = LunaWatch;
+				SDKROOT = watchos;
+				SKIP_INSTALL = YES;
+				SUPPORTED_PLATFORMS = "watchos watchsimulator";
+				TARGETED_DEVICE_FAMILY = 4;
+			};
+			name = Debug;
+		};
+		EA540C5A23A1A790111DC28C /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				CODE_SIGN_ENTITLEMENTS = Config/Entitlements/LunaMac.entitlements;
+				COMBINE_HIDPI_IMAGES = YES;
+				ENABLE_HARDENED_RUNTIME = YES;
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_FILE = "Config/Info-macOS.plist";
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/../Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = com.maxgariepy.luna;
+				PRODUCT_NAME = Luna;
+				SDKROOT = macosx;
+			};
+			name = Release;
+		};
+		F5F102A46BB8A5DE2BC1ACE9 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				APPLICATION_EXTENSION_API_ONLY = YES;
+				CODE_SIGN_ENTITLEMENTS = Config/Entitlements/LunaWatchWidgets.entitlements;
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_FILE = "Config/Info-WatchWidgets.plist";
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@executable_path/../../Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = com.maxgariepy.luna.watchkitapp.widgets;
+				PRODUCT_NAME = LunaWatchWidgets;
+				SDKROOT = watchos;
+				SKIP_INSTALL = YES;
+				SUPPORTED_PLATFORMS = "watchos watchsimulator";
+				TARGETED_DEVICE_FAMILY = 4;
+			};
+			name = Release;
+		};
+/* End XCBuildConfiguration section */
+
+/* Begin XCConfigurationList section */
+		0B4D019B73BA52F3F9179FE0 /* Build configuration list for PBXNativeTarget "LunaWatchWidgets" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				CFE1A7759DE76DF3F745439C /* Debug */,
+				F5F102A46BB8A5DE2BC1ACE9 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Debug;
+		};
+		402FB2144CA133517A0F616E /* Build configuration list for PBXNativeTarget "Luna" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				84D2771497886F76A490F2BD /* Debug */,
+				E4B091AB0A6F3EA401007C21 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Debug;
+		};
+		4683251F03AB5C5F6297D339 /* Build configuration list for PBXNativeTarget "LunaMac" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				987A7BF23218EA1033BD87F8 /* Debug */,
+				EA540C5A23A1A790111DC28C /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Debug;
+		};
+		67AD3055BB622ADEB25AA922 /* Build configuration list for PBXNativeTarget "LunaWatch" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				E6EB00D2C426D9FC3B9221FE /* Debug */,
+				A7DA873A25DB99C6EA843F5D /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Debug;
+		};
+		81E1B1FDAB3D46EC602BBCB0 /* Build configuration list for PBXNativeTarget "LunaWidgets" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				6BB921729C9A48B1C235A6D6 /* Debug */,
+				3F779F6FED0156BB10755CDD /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Debug;
+		};
+		9C7285D4C14B8A8DF926CBB7 /* Build configuration list for PBXProject "Luna" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				A656E583166AE2A51EF0E151 /* Debug */,
+				1969CB8D53AF6852AF716F72 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Debug;
+		};
+/* End XCConfigurationList section */
+
+/* Begin XCLocalSwiftPackageReference section */
+		F2EFE5926D15A84B7A2BC680 /* XCLocalSwiftPackageReference "Packages/LunaKit" */ = {
+			isa = XCLocalSwiftPackageReference;
+			relativePath = Packages/LunaKit;
+		};
+/* End XCLocalSwiftPackageReference section */
+
+/* Begin XCSwiftPackageProductDependency section */
+		00947DC968181788D6897A8C /* LunaStorage */ = {
+			isa = XCSwiftPackageProductDependency;
+			productName = LunaStorage;
+		};
+		028D5211C725AF38BDAAAF97 /* LunaCore */ = {
+			isa = XCSwiftPackageProductDependency;
+			productName = LunaCore;
+		};
+		220A9C1B912AAFAF98D2D612 /* LunaCore */ = {
+			isa = XCSwiftPackageProductDependency;
+			productName = LunaCore;
+		};
+		3FC56ED1A96DE35E923F7477 /* LunaCore */ = {
+			isa = XCSwiftPackageProductDependency;
+			productName = LunaCore;
+		};
+		442FD6DF864E29CE4190E23C /* LunaStorage */ = {
+			isa = XCSwiftPackageProductDependency;
+			productName = LunaStorage;
+		};
+		63E1EB01A16C6D3D5A1DF011 /* LunaStorage */ = {
+			isa = XCSwiftPackageProductDependency;
+			productName = LunaStorage;
+		};
+		78FD07DDB927124417DE23E0 /* LunaCore */ = {
+			isa = XCSwiftPackageProductDependency;
+			productName = LunaCore;
+		};
+		83AFBD536CF2C90A036AD498 /* LunaStorage */ = {
+			isa = XCSwiftPackageProductDependency;
+			productName = LunaStorage;
+		};
+		88285C182D86790005D27CD6 /* LunaStorage */ = {
+			isa = XCSwiftPackageProductDependency;
+			productName = LunaStorage;
+		};
+		9AC487911A9A76D72AAF7B5C /* LunaCore */ = {
+			isa = XCSwiftPackageProductDependency;
+			productName = LunaCore;
+		};
+/* End XCSwiftPackageProductDependency section */
+	};
+	rootObject = 17A65B085E12EE34B8A63E88 /* Project object */;
+}

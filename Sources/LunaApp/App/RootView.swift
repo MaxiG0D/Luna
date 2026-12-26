@@ -1,0 +1,227 @@
+import LunaCore
+import LunaStorage
+import SQLiteData
+import SwiftUI
+import WidgetKit
+
+enum LunaTab: String, Hashable, CaseIterable {
+  case today
+  case days
+  case nights
+  case settings
+}
+
+struct RootView: View {
+  let syncController: LunaSyncController
+
+  @FetchAll(BabyProfile.order { $0.updatedAt.asc() })
+  private var babies: [BabyProfile]
+
+  @FetchAll(SleepSession.order { $0.startDate.asc() })
+  private var sessionRows: [SleepSession]
+
+  @AppStorage("luna.appearance", store: LunaEnvironment.sharedDefaults)
+  private var appearanceRaw: String = AppAppearance.system.rawValue
+
+  @SceneStorage("luna.selectedTab")
+  private var selectedTabRaw: String = LunaTab.today.rawValue
+
+  private var appearanceBinding: Binding<AppAppearance> {
+    Binding(
+      get: { AppAppearance(rawValue: appearanceRaw) ?? .system },
+      set: { appearanceRaw = $0.rawValue }
+    )
+  }
+
+  private var selectedTabBinding: Binding<LunaTab> {
+    Binding(
+      get: { LunaTab(rawValue: selectedTabRaw) ?? .today },
+      set: { selectedTabRaw = $0.rawValue }
+    )
+  }
+
+  var body: some View {
+    Group {
+      if let babyRow = babies.first {
+        mainInterface(babyRow: babyRow)
+      } else {
+        OnboardingView { profile, csvURL in
+          try? SleepRepository.saveBabyProfile(profile, in: syncController.database)
+          if let csvURL {
+            _ = try? importCSV(from: csvURL, babyID: profile.id)
+          }
+          notifyStateChanged()
+        }
+      }
+    }
+    .preferredColorScheme((AppAppearance(rawValue: appearanceRaw) ?? .system).preferredColorScheme)
+    .onChange(of: sessionRows) { _, _ in
+      reconcileSideEffects()
+    }
+    .onChange(of: babies) { _, _ in
+      reconcileSideEffects()
+    }
+    .task {
+      reconcileSideEffects()
+    }
+  }
+
+  @ViewBuilder
+  private func mainInterface(babyRow: BabyProfile) -> some View {
+    let baby = babyRow.toCore()
+    let sessions = sessionRows.filter { $0.babyID == baby.id }.map { $0.toCore() }
+    let prediction = SweetSpotEngine.predict(for: baby, sessions: sessions, now: .now)
+
+    let tabView = TabView(selection: selectedTabBinding) {
+      Tab("Today", systemImage: "clock", value: LunaTab.today) {
+        NavigationStack {
+          TodayView(
+            baby: baby,
+            sessions: sessions,
+            prediction: prediction,
+            onStartSleep: { kind in
+              _ = try? SleepRepository.startSleep(babyID: baby.id, kind: kind, in: syncController.database)
+              notifyStateChanged()
+            },
+            onEndSleep: {
+              _ = try? SleepRepository.endActiveSleep(babyID: baby.id, in: syncController.database)
+              notifyStateChanged()
+            },
+            onSaveSession: { session in
+              try? SleepRepository.saveSession(session, in: syncController.database)
+              notifyStateChanged()
+            },
+            onDeleteSession: { id in
+              try? SleepRepository.deleteSession(id: id, in: syncController.database)
+              notifyStateChanged()
+            },
+            onQuickNudge: { delta in
+              var updated = baby
+              updated.sweetSpotOffsetMinutes = delta == 0 ? 0 : max(-30, min(30, updated.sweetSpotOffsetMinutes + delta))
+              try? SleepRepository.saveBabyProfile(updated, in: syncController.database)
+              notifyStateChanged()
+            }
+          )
+        }
+      }
+
+      Tab("Days", systemImage: "calendar", value: LunaTab.days) {
+        NavigationStack {
+          DaysView(
+            baby: baby,
+            sessions: sessions,
+            prediction: prediction,
+            onSaveSession: { session in
+              try? SleepRepository.saveSession(session, in: syncController.database)
+              notifyStateChanged()
+            },
+            onDeleteSession: { id in
+              try? SleepRepository.deleteSession(id: id, in: syncController.database)
+              notifyStateChanged()
+            }
+          )
+        }
+      }
+
+      Tab("Nights", systemImage: "moon.fill", value: LunaTab.nights) {
+        NavigationStack {
+          NightInsightsView(sessions: sessions)
+        }
+      }
+
+      Tab("Settings", systemImage: "gearshape", value: LunaTab.settings) {
+        NavigationStack {
+          SettingsView(
+            baby: babyRow,
+            sessions: sessions,
+            isCloudSyncAvailable: syncController.isCloudSyncAvailable,
+            appearance: appearanceBinding,
+            onSaveBaby: { updated in
+              try? SleepRepository.saveBabyProfile(updated, in: syncController.database)
+              notifyStateChanged()
+            },
+            onShareBaby: {
+              try await syncController.share(baby: babyRow)
+            },
+            onSyncNow: {
+              await syncController.syncNow()
+            },
+            onImportCSV: { url in
+              let res = try importCSV(from: url, babyID: baby.id)
+              notifyStateChanged()
+              return res
+            }
+          )
+        }
+      }
+    }
+    .tabViewStyle(.sidebarAdaptable)
+    .tint(LunaColors.warm)
+
+    #if os(iOS)
+    if #available(iOS 26.1, *) {
+      tabView
+        .tabViewBottomAccessory(isEnabled: prediction?.isActiveSleep == true && selectedTabBinding.wrappedValue != .today) {
+          if let prediction, let active = prediction.activeSession {
+            TimelineView(.periodic(from: .now, by: 15)) { ctx in
+              HStack(spacing: 12) {
+                Image(systemName: "moon.fill")
+                  .foregroundStyle(LunaColors.warm)
+                Text(prediction.label)
+                  .font(.subheadline.weight(.semibold))
+                Spacer()
+                Text(SleepFormatting.elapsedClock(interval: active.duration(asOf: ctx.date)))
+                  .font(.subheadline.weight(.semibold))
+                  .monospacedDigit()
+                Button("End") {
+                  _ = try? SleepRepository.endActiveSleep(babyID: baby.id, in: syncController.database)
+                  notifyStateChanged()
+                }
+                .font(.caption.weight(.semibold))
+                .padding(.horizontal, 10)
+                .padding(.vertical, 5)
+                .background(Capsule().fill(LunaColors.warm))
+                .foregroundStyle(.white)
+              }
+              .padding(.horizontal, 14)
+            }
+          }
+        }
+    } else {
+      tabView
+    }
+    #else
+    tabView
+    #endif
+  }
+
+  private func importCSV(from url: URL, babyID: UUID) throws -> HuckleberryImportResult {
+    let accessed = url.startAccessingSecurityScopedResource()
+    defer {
+      if accessed {
+        url.stopAccessingSecurityScopedResource()
+      }
+    }
+    let data = try Data(contentsOf: url)
+    return try SleepRepository.importHuckleberryCSV(data: data, babyID: babyID, in: syncController.database)
+  }
+
+  private func notifyStateChanged() {
+    WidgetCenter.shared.reloadAllTimelines()
+    reconcileSideEffects()
+  }
+
+  private func reconcileSideEffects() {
+    guard let babyRow = babies.first else { return }
+    let baby = babyRow.toCore()
+    let sessions = sessionRows.filter { $0.babyID == baby.id }.map { $0.toCore() }
+    let prediction = SweetSpotEngine.predict(for: baby, sessions: sessions, now: .now)
+    WidgetCenter.shared.reloadAllTimelines()
+    Task {
+      await SweetSpotNotificationScheduler.reschedule(profile: baby, prediction: prediction)
+      #if os(iOS) && canImport(ActivityKit)
+      await LiveActivityManager.reconcile(baby: baby, prediction: prediction)
+      #endif
+    }
+  }
+}
