@@ -2,7 +2,7 @@
 # Builds, notarizes, and publishes a macOS release of Luna with Sparkle auto-update metadata.
 #
 #   Scripts/release-mac.sh 1.0.1      builds 1.0.1, notarizes it, and publishes a GitHub
-#                                     release holding Luna-1.0.1.zip and appcast.xml to MaxiG0D/Luna-Releases
+#                                     release holding Luna-1.0.1.zip and appcast.xml to MaxiG0D/Luna
 #
 # Environment:
 #   LUNA_DRY_RUN=1          builds and exports without notarizing or publishing
@@ -17,7 +17,7 @@ SCRIPT_DIR="$(cd "$(dirname "$0")" && pwd)"
 REPO_ROOT="$(cd "$SCRIPT_DIR/.." && pwd)"
 cd "$REPO_ROOT"
 
-REPO="MaxiG0D/Luna-Releases"
+REPO="MaxiG0D/Luna"
 TEAM="NZN9M2VV5J"
 PROJECT="$REPO_ROOT/Luna.xcodeproj"
 SCHEME="LunaMac"
