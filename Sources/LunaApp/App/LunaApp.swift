@@ -10,6 +10,8 @@ import WidgetKit
 import UIKit
 #elseif os(macOS)
 import AppKit
+import Combine
+import GRDB
 #endif
 
 @main
@@ -19,11 +21,13 @@ struct LunaApp: App {
   #elseif os(macOS)
   @NSApplicationDelegateAdaptor(LunaMacAppDelegate.self) private var appDelegate
   @StateObject private var updater = LunaMacUpdater()
+  @StateObject private var menuBar = MacMenuBarMonitor(database: Self.syncController.database)
   #endif
 
   static let syncController: LunaSyncController = {
-    let db = try! LunaDatabase.makeDatabase(inMemory: false, attachMetadata: true)
-    return LunaSyncController(database: db, enableCloudSync: true)
+    let isExporting = CommandLine.arguments.contains("--export-readme-images")
+    let db = try! LunaDatabase.makeDatabase(inMemory: isExporting, attachMetadata: true)
+    return LunaSyncController(database: db, enableCloudSync: !isExporting)
   }()
 
   init() {
@@ -49,38 +53,59 @@ struct LunaApp: App {
 
     #if os(macOS)
     MenuBarExtra {
-      MacMenuBarView(syncController: Self.syncController, updater: updater)
+      MacMenuBarView(syncController: Self.syncController, updater: updater, menuBar: menuBar)
     } label: {
-      MacMenuBarLabel()
+      if let elapsed = menuBar.elapsedText {
+        Label(elapsed, systemImage: menuBar.iconName)
+      } else {
+        Image(systemName: menuBar.iconName)
+      }
     }
     #endif
   }
 }
 
 #if os(macOS)
-private struct MacMenuBarLabel: View {
-  @FetchAll(BabyProfile.order { $0.updatedAt.asc() })
-  private var babies: [BabyProfile]
+@MainActor
+private final class MacMenuBarMonitor: ObservableObject {
+  @Published private(set) var iconName: String = "moon.fill"
+  @Published private(set) var elapsedText: String?
 
-  @FetchAll(SleepSession.order { $0.startDate.asc() })
-  private var sessionRows: [SleepSession]
+  private let database: any DatabaseWriter
+  nonisolated(unsafe) private var pollTask: Task<Void, Never>?
 
-  var body: some View {
-    let baby = primaryBaby(babies: babies, sessions: sessionRows)?.toCore()
-    let active = baby.flatMap { profile in
-      sessionRows.last(where: { $0.babyID == profile.id && $0.endDate == nil })?.toCore()
-    }
-
-    if let active {
-      TimelineView(.periodic(from: .now, by: 15)) { context in
-        HStack(spacing: 4) {
-          Image(systemName: "moon.zzz.fill")
-          Text(SleepFormatting.duration(interval: active.duration(asOf: context.date)))
-            .monospacedDigit()
-        }
+  init(database: any DatabaseWriter) {
+    self.database = database
+    refresh()
+    pollTask = Task { [weak self] in
+      while !Task.isCancelled {
+        try? await Task.sleep(for: .seconds(15))
+        guard !Task.isCancelled else { break }
+        self?.refresh()
       }
+    }
+  }
+
+  deinit {
+    pollTask?.cancel()
+  }
+
+  func refresh() {
+    let snapshot = try? SleepRepository.fetchSnapshot(from: database)
+    let newIcon: String
+    let newText: String?
+    if let prediction = snapshot?.prediction, prediction.isActiveSleep, let active = prediction.activeSession {
+      newIcon = "moon.zzz.fill"
+      newText = SleepFormatting.duration(interval: active.duration(asOf: .now))
     } else {
-      Image(systemName: "moon.fill")
+      newIcon = "moon.fill"
+      newText = nil
+    }
+    if iconName != newIcon {
+      iconName = newIcon
+    }
+    if elapsedText != newText {
+      elapsedText = newText
     }
   }
 }
@@ -88,35 +113,22 @@ private struct MacMenuBarLabel: View {
 private struct MacMenuBarView: View {
   let syncController: LunaSyncController
   @ObservedObject var updater: LunaMacUpdater
-
-  @FetchAll(BabyProfile.order { $0.updatedAt.asc() })
-  private var babies: [BabyProfile]
-
-  @FetchAll(SleepSession.order { $0.startDate.asc() })
-  private var sessionRows: [SleepSession]
+  @ObservedObject var menuBar: MacMenuBarMonitor
 
   var body: some View {
-    let baby = primaryBaby(babies: babies, sessions: sessionRows)?.toCore()
-    let sessions = baby.map { profile in
-      sessionRows.filter { $0.babyID == profile.id }.map { $0.toCore() }
-    } ?? []
-    let prediction = baby.flatMap { SweetSpotEngine.predict(for: $0, sessions: sessions, now: .now) }
-
+    let snapshot = try? SleepRepository.fetchSnapshot(from: syncController.database)
     VStack(alignment: .leading, spacing: 8) {
-      if let baby, let prediction {
+      if let baby = snapshot?.baby, let prediction = snapshot?.prediction {
         if prediction.isActiveSleep, let active = prediction.activeSession {
-          TimelineView(.periodic(from: .now, by: 15)) { context in
-            VStack(alignment: .leading, spacing: 2) {
-              Text("Sleeping · \(prediction.label)")
-                .font(.headline)
-              Text("\(SleepFormatting.elapsedClock(interval: active.duration(asOf: context.date))) · Started \(SleepFormatting.compactTime(active.startDate))")
-                .foregroundStyle(.secondary)
-                .monospacedDigit()
-            }
-          }
+          Text("Sleeping · \(prediction.label)")
+            .font(.headline)
+          Text("\(SleepFormatting.elapsedClock(interval: active.duration(asOf: .now))) · Started \(SleepFormatting.compactTime(active.startDate))")
+            .foregroundStyle(.secondary)
+            .monospacedDigit()
           Button("End \(prediction.label)") {
             _ = try? SleepRepository.endActiveSleep(babyID: baby.id, in: syncController.database)
             WidgetCenter.shared.reloadAllTimelines()
+            menuBar.refresh()
           }
         } else {
           Text("\(prediction.label) · \(SleepFormatting.shortTime(prediction.windowCenter))")
@@ -125,6 +137,7 @@ private struct MacMenuBarView: View {
           Button("Start \(prediction.label)") {
             _ = try? SleepRepository.startSleep(babyID: baby.id, kind: prediction.kind, in: syncController.database)
             WidgetCenter.shared.reloadAllTimelines()
+            menuBar.refresh()
           }
         }
       } else {
@@ -142,20 +155,18 @@ private struct MacMenuBarView: View {
   }
 }
 
-private func primaryBaby(babies: [BabyProfile], sessions: [SleepSession]) -> BabyProfile? {
-  guard !babies.isEmpty else { return nil }
-  let countsByBaby = Dictionary(grouping: sessions, by: \.babyID).mapValues(\.count)
-  return babies.max { lhs, rhs in
-    let lhsCount = countsByBaby[lhs.id, default: 0]
-    let rhsCount = countsByBaby[rhs.id, default: 0]
-    if lhsCount != rhsCount {
-      return lhsCount < rhsCount
-    }
-    return lhs.updatedAt > rhs.updatedAt
-  }
-}
-
 final class LunaMacAppDelegate: NSObject, NSApplicationDelegate {
+  func applicationDidFinishLaunching(_ notification: Notification) {
+    let args = CommandLine.arguments
+    if let idx = args.firstIndex(of: "--export-readme-images"), idx + 1 < args.count {
+      let outDir = URL(fileURLWithPath: args[idx + 1])
+      Task { @MainActor in
+        await DemoShowcase.exportAll(to: outDir)
+        NSApp.terminate(nil)
+      }
+    }
+  }
+
   func application(
     _ application: NSApplication,
     userDidAcceptCloudKitShareWith metadata: CKShare.Metadata

@@ -2,8 +2,8 @@ import Foundation
 import LunaCore
 import UserNotifications
 
-public enum SweetSpotNotificationScheduler {
-  private static let nextWindowID = "com.maxgariepy.luna.nextSweetSpot"
+public enum SleepWindowNotificationScheduler {
+  private static let nextWindowID = "com.maxgariepy.luna.nextSleepWindow"
   private static let wakeCapID = "com.maxgariepy.luna.wakeCap"
 
   public static func requestAuthorization() async -> Bool {
@@ -15,7 +15,7 @@ public enum SweetSpotNotificationScheduler {
     }
   }
 
-  public static func reschedule(profile: BabyProfileData?, prediction: SweetSpotPrediction?, now: Date = .now) async {
+  public static func reschedule(profile: BabyProfileData?, prediction: SleepWindowPrediction?, now: Date = .now) async {
     let center = UNUserNotificationCenter.current()
     center.removePendingNotificationRequests(withIdentifiers: [nextWindowID, wakeCapID])
 
@@ -48,7 +48,7 @@ public enum SweetSpotNotificationScheduler {
     guard fireDate > now else { return }
 
     let content = UNMutableNotificationContent()
-    content.title = "\(prediction.label) SweetSpot in \(lead) min"
+    content.title = "\(prediction.label) window in \(lead) min"
     let startStr = SleepFormatting.shortTime(prediction.windowStart)
     let endStr = SleepFormatting.shortTime(prediction.windowEnd)
     if let cap = prediction.recommendedNapCapMinutes {

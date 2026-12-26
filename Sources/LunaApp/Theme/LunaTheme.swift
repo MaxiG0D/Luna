@@ -69,7 +69,7 @@ public enum LunaColors {
   public static let night = adaptive(light: (74, 101, 147), dark: (99, 130, 184))
   /// Nap mist teal `#7AAEC0` / `#6EA8BD`
   public static let nap = adaptive(light: (122, 174, 192), dark: (110, 168, 189))
-  /// SweetSpot / active warm terracotta `#C86D44` / `#DE8A5E`
+  /// sleep window / active warm terracotta `#C86D44` / `#DE8A5E`
   public static let warm = adaptive(light: (200, 109, 68), dark: (222, 138, 94))
   /// Wake event coral `#D6615A` / `#E06D66`
   public static let wake = adaptive(light: (214, 97, 90), dark: (224, 109, 102))
@@ -78,6 +78,34 @@ public enum LunaColors {
   public static let primaryButtonFill = adaptive(light: (28, 28, 30), dark: (222, 138, 94))
   /// Primary CTA label
   public static let primaryButtonInk = adaptive(light: (255, 255, 255), dark: (18, 11, 7))
+}
+
+public enum LunaType {
+  #if os(macOS)
+  public static let sectionHeader = Font.system(size: 13.5, weight: .semibold)
+  public static let cardTitle = Font.system(size: 15, weight: .semibold)
+  public static let rowTitle = Font.system(size: 14.5, weight: .medium)
+  public static let rowTime = Font.system(size: 14.5, weight: .regular)
+  public static let rowSub = Font.system(size: 12.5, weight: .regular)
+  public static let statLabel = Font.system(size: 12.5, weight: .medium)
+  public static let statValue = Font.system(size: 22, weight: .bold)
+  public static let axisTick = Font.system(size: 11.5, weight: .regular)
+  public static let legend = Font.system(size: 12, weight: .regular)
+  public static let dayHeaderWeekday = Font.system(size: 11.5, weight: .medium)
+  public static let dayHeaderNumber = Font.system(size: 13.5, weight: .semibold)
+  #else
+  public static let sectionHeader = Font.subheadline.weight(.semibold)
+  public static let cardTitle = Font.subheadline.weight(.semibold)
+  public static let rowTitle = Font.subheadline.weight(.medium)
+  public static let rowTime = Font.subheadline
+  public static let rowSub = Font.caption
+  public static let statLabel = Font.caption.weight(.medium)
+  public static let statValue = Font.title3.weight(.bold)
+  public static let axisTick = Font.caption2
+  public static let legend = Font.caption2
+  public static let dayHeaderWeekday = Font.system(size: 10, weight: .medium)
+  public static let dayHeaderNumber = Font.caption.weight(.semibold)
+  #endif
 }
 
 public extension View {

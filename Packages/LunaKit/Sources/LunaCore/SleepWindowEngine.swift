@@ -29,7 +29,7 @@ public struct UpcomingSleepSlot: Identifiable, Sendable, Equatable {
   }
 }
 
-public struct SweetSpotPrediction: Sendable, Equatable {
+public struct SleepWindowPrediction: Sendable, Equatable {
   public let isActiveSleep: Bool
   public let activeSession: SleepSessionData?
   /// Label for active sleep (e.g. `"Nap 3"`, `"Night"`) or next predicted slot (e.g. `"Nap 3"`, `"Bedtime"`).
@@ -115,7 +115,7 @@ public struct SweetSpotPrediction: Sendable, Equatable {
     return min(1.25, max(0, now.timeIntervalSince(lastWakeDate) / span))
   }
 
-  /// Normalized start/end (`0...1`) of the shaded SweetSpot bracket along the timeline bar.
+  /// Normalized start/end (`0...1`) of the shaded sleep window bracket along the timeline bar.
   public var bracketRange: ClosedRange<Double> {
     guard let lastWakeDate else { return 0.75...0.95 }
     let span = max(60, windowEnd.timeIntervalSince(lastWakeDate))
@@ -124,7 +124,7 @@ public struct SweetSpotPrediction: Sendable, Equatable {
   }
 }
 
-public enum SweetSpotEngine {
+public enum SleepWindowEngine {
   public static let minimumShortNapThresholdMinutes = 45
   public static let defaultDayWakeStartHour = 5
 
@@ -234,7 +234,7 @@ public enum SweetSpotEngine {
     sessions: [SleepSessionData],
     now: Date = .now,
     calendar: Calendar = .current
-  ) -> SweetSpotPrediction? {
+  ) -> SleepWindowPrediction? {
     let babySessions = sessions
       .filter { $0.babyID == profile.id }
       .sorted { $0.startDate < $1.startDate }
@@ -298,7 +298,7 @@ public enum SweetSpotEngine {
       let elapsed = active.durationMinutes(asOf: now)
       let currentDaySleep = active.kind == .nap ? todayDaySleepMinutes + elapsed : todayDaySleepMinutes
 
-      return SweetSpotPrediction(
+      return SleepWindowPrediction(
         isActiveSleep: true,
         activeSession: active,
         label: activeLabel,
@@ -323,7 +323,7 @@ public enum SweetSpotEngine {
       )
     }
 
-    // Case 2: Baby is awake — calculate next SweetSpot.
+    // Case 2: Baby is awake — calculate next sleep window.
     guard let lastCompleted = completedSessions.last else {
       return nil
     }
@@ -368,7 +368,7 @@ public enum SweetSpotEngine {
       }
     }
 
-    // Apply user's manual SweetSpot nudge.
+    // Apply user's manual sleep window nudge.
     predictedWW = max(45, predictedWW + profile.sweetSpotOffsetMinutes)
 
     let windowCenter = lastWake.addingTimeInterval(TimeInterval(predictedWW * 60))
@@ -458,7 +458,7 @@ public enum SweetSpotEngine {
       }
     }
 
-    return SweetSpotPrediction(
+    return SleepWindowPrediction(
       isActiveSleep: false,
       activeSession: nil,
       label: label,

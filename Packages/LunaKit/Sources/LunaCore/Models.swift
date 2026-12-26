@@ -63,11 +63,11 @@ public struct BabyProfileData: Identifiable, Codable, Sendable, Equatable, Hasha
   public var bedtimeMinutesFromMidnight: Int
   /// Optional cap for the final nap of the day (default 45 min).
   public var capLastNapMinutes: Int?
-  /// Quick manual SweetSpot adjustment in minutes (`-30...30`).
+  /// Quick manual sleep window adjustment in minutes (`-30...30`).
   public var sweetSpotOffsetMinutes: Int
   /// Optional manual wake windows (length = napCount + 1), in minutes.
   public var customWakeWindowMinutes: [Int]?
-  /// Minutes before SweetSpot window start to fire a local notification (`0` = off).
+  /// Minutes before sleep window window start to fire a local notification (`0` = off).
   public var reminderLeadMinutes: Int
 
   public init(

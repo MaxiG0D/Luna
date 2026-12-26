@@ -21,7 +21,7 @@ struct WatchRootView: View {
       if let babyRow = babies.first {
         let baby = babyRow.toCore()
         let sessions = sessionRows.filter { $0.babyID == baby.id }.map { $0.toCore() }
-        let prediction = SweetSpotEngine.predict(for: baby, sessions: sessions, now: .now)
+        let prediction = SleepWindowEngine.predict(for: baby, sessions: sessions, now: .now)
         let report = NightWakeAnalyzer.analyze(sessions: sessions, rangeDays: 2, endingAt: .now)
 
         ScrollView {
@@ -59,7 +59,7 @@ struct WatchRootView: View {
                     .font(.system(.title2, design: .default).bold())
                     .monospacedDigit()
                   let mins = prediction.minutesUntilCenter(asOf: .now)
-                  Text(mins > 0 ? "in \(SleepFormatting.duration(minutes: mins))" : "SweetSpot now")
+                  Text(mins > 0 ? "in \(SleepFormatting.duration(minutes: mins))" : "Ready now")
                     .font(.caption2.weight(.semibold))
                     .foregroundStyle(warm)
                     .monospacedDigit()

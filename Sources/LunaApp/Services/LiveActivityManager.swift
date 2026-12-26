@@ -10,7 +10,7 @@ private actor LiveActivityCoordinator {
   static let shared = LiveActivityCoordinator()
   private let logger = Logger(subsystem: "com.maxgariepy.luna", category: "LiveActivity")
 
-  func reconcile(baby: BabyProfileData?, prediction: SweetSpotPrediction?) async {
+  func reconcile(baby: BabyProfileData?, prediction: SleepWindowPrediction?) async {
     guard ActivityAuthorizationInfo().areActivitiesEnabled else {
       logger.debug("Live Activities disabled in system settings")
       return
@@ -69,7 +69,7 @@ private actor LiveActivityCoordinator {
 }
 
 public enum LiveActivityManager {
-  public static func reconcile(baby: BabyProfileData?, prediction: SweetSpotPrediction?) async {
+  public static func reconcile(baby: BabyProfileData?, prediction: SleepWindowPrediction?) async {
     await LiveActivityCoordinator.shared.reconcile(baby: baby, prediction: prediction)
   }
 

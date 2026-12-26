@@ -57,7 +57,7 @@ struct SettingsView: View {
         }
       }
 
-      Section("SweetSpot") {
+      Section("Sleep Windows") {
         Stepper(value: $sweetSpotOffsetMinutes, in: -30...30, step: 5) {
           LabeledContent("Window adjustment") {
             Text(sweetSpotOffsetMinutes == 0 ? "Auto" : (sweetSpotOffsetMinutes > 0 ? "+\(sweetSpotOffsetMinutes)m" : "\(sweetSpotOffsetMinutes)m"))
@@ -97,8 +97,8 @@ struct SettingsView: View {
 
         Button("Enable Notifications") {
           Task {
-            let granted = await SweetSpotNotificationScheduler.requestAuthorization()
-            notificationStatusMessage = granted ? "SweetSpot reminders enabled." : "Enable notifications in System Settings."
+            let granted = await SleepWindowNotificationScheduler.requestAuthorization()
+            notificationStatusMessage = granted ? "Sleep window reminders enabled." : "Enable notifications in System Settings."
           }
         }
 
@@ -271,7 +271,7 @@ struct SettingsView: View {
     } else {
       useCustomWakeWindows = false
       let profile = baby.toCore()
-      let resolved = SweetSpotEngine.resolvedBaseWakeWindows(
+      let resolved = SleepWindowEngine.resolvedBaseWakeWindows(
         profile: profile,
         ageMonths: profile.ageInMonths(asOf: .now)
       )
@@ -291,7 +291,7 @@ struct SettingsView: View {
       customWakeWindowMinutes: nil,
       reminderLeadMinutes: reminderLeadMinutes
     )
-    let resolved = SweetSpotEngine.resolvedBaseWakeWindows(
+    let resolved = SleepWindowEngine.resolvedBaseWakeWindows(
       profile: profile,
       ageMonths: profile.ageInMonths(asOf: .now)
     )

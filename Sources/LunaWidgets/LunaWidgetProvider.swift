@@ -11,7 +11,7 @@ struct LunaWidgetEntry: TimelineEntry {
 struct LunaTimelineProvider: TimelineProvider {
   func placeholder(in context: Context) -> LunaWidgetEntry {
     let baby = BabyProfileData(name: "Baby", birthDate: Calendar.current.date(byAdding: .month, value: -5, to: .now) ?? .now)
-    let pred = SweetSpotPrediction(
+    let pred = SleepWindowPrediction(
       isActiveSleep: false,
       activeSession: nil,
       label: "Nap 3",

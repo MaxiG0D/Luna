@@ -9,7 +9,13 @@ struct SleepPatternChart: View {
   var height: CGFloat = 290
 
   private let calendar = Calendar.current
-  private let axisWidth: CGFloat = 38
+  private let axisWidth: CGFloat = {
+    #if os(macOS)
+    return 46
+    #else
+    return 38
+    #endif
+  }()
   private let axisHours = [0, 3, 6, 9, 12, 15, 18, 21, 24]
 
   var body: some View {
@@ -33,7 +39,7 @@ struct SleepPatternChart: View {
               let isMajor = hour.isMultiple(of: 6)
               let y = (CGFloat(hour) / 24.0) * height
               Text(axisHourLabel(hour, use24Hour: use24h))
-                .font(.caption2)
+                .font(LunaType.axisTick)
                 .foregroundStyle(isMajor ? LunaColors.inkSecondary : LunaColors.inkTertiary.opacity(0.65))
                 .monospacedDigit()
                 .position(x: axisWidth / 2, y: clampedLabelY(y, totalHeight: height))
@@ -154,7 +160,7 @@ struct SleepPatternChart: View {
             .fill(LunaColors.warm)
             .frame(width: 10, height: 2)
           Text("Now")
-            .font(.caption2)
+            .font(LunaType.legend)
             .foregroundStyle(LunaColors.inkSecondary)
         }
         Spacer()
@@ -167,12 +173,12 @@ struct SleepPatternChart: View {
         HStack(alignment: .center, spacing: 12) {
           VStack(alignment: .leading, spacing: 2) {
             Text(activeDay.isToday ? "Today" : activeDay.date.formatted(.dateTime.weekday(.wide).month(.abbreviated).day()))
-              .font(.subheadline.weight(.semibold))
+              .font(LunaType.cardTitle)
               .foregroundStyle(LunaColors.ink)
               .lineLimit(1)
               .minimumScaleFactor(0.85)
             Text("Total \(SleepFormatting.duration(minutes: activeDay.totalNapMinutes + activeDay.totalNightMinutes))")
-              .font(.caption.weight(.medium))
+              .font(LunaType.rowSub.weight(.medium))
               .foregroundStyle(LunaColors.inkSecondary)
               .monospacedDigit()
           }
@@ -208,10 +214,10 @@ struct SleepPatternChart: View {
           } label: {
             VStack(spacing: 1) {
               Text(day.date.formatted(.dateTime.weekday(.abbreviated)))
-                .font(.system(size: 10, weight: .medium))
+                .font(LunaType.dayHeaderWeekday)
                 .foregroundStyle(isSelected ? .white.opacity(0.92) : (day.isToday ? LunaColors.ink : LunaColors.inkSecondary))
               Text(day.date.formatted(.dateTime.day()))
-                .font(.caption.weight(isSelected || day.isToday ? .bold : .semibold))
+                .font(LunaType.dayHeaderNumber.weight(isSelected || day.isToday ? .bold : .semibold))
                 .foregroundStyle(isSelected ? .white : (day.isToday ? LunaColors.ink : LunaColors.inkSecondary))
                 .monospacedDigit()
               Circle()
@@ -257,7 +263,7 @@ struct SleepPatternChart: View {
               let isToday = days[idx].isToday
               let clampedX = min(max(x, 20), max(20, totalW - 20))
               Text(days[idx].date.formatted(.dateTime.month(.abbreviated).day()))
-                .font(.caption2.weight(isToday ? .bold : .medium))
+                .font(LunaType.axisTick.weight(isToday ? .bold : .medium))
                 .foregroundStyle(isToday ? LunaColors.ink : LunaColors.inkSecondary)
                 .lineLimit(1)
                 .fixedSize()
@@ -305,7 +311,7 @@ struct SleepPatternChart: View {
         .fill(color)
         .frame(width: 8, height: 8)
       Text(label)
-        .font(.caption2)
+        .font(LunaType.legend)
         .foregroundStyle(LunaColors.inkSecondary)
     }
   }
@@ -317,11 +323,11 @@ struct SleepPatternChart: View {
           .fill(color)
           .frame(width: 6, height: 6)
         Text(label)
-          .font(.caption.weight(.medium))
+          .font(LunaType.statLabel)
           .foregroundStyle(LunaColors.inkSecondary)
       }
       Text(value)
-        .font(.title3.weight(.bold))
+        .font(LunaType.statValue)
         .foregroundStyle(LunaColors.ink)
         .monospacedDigit()
         .lineLimit(1)

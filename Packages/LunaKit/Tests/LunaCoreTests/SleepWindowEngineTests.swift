@@ -2,8 +2,8 @@ import Foundation
 import LunaCore
 import Testing
 
-@Suite("SweetSpotEngine Tests")
-struct SweetSpotEngineTests {
+@Suite("SleepWindowEngine Tests")
+struct SleepWindowEngineTests {
   private let cal: Calendar = {
     var c = Calendar(identifier: .gregorian)
     c.timeZone = TimeZone(secondsFromGMT: 0)!
@@ -28,7 +28,7 @@ struct SweetSpotEngineTests {
 
   @Test("5-month 3-nap baseline windows match 2h / 2h15 / 2h30 / 2h45")
   func baselineFiveMonths() {
-    let base = SweetSpotEngine.baseline(forAgeMonths: 5)
+    let base = SleepWindowEngine.baseline(forAgeMonths: 5)
     #expect(base.defaultNapCount == 3)
     #expect(base.wakeWindowMinutes == [120, 135, 150, 165])
     #expect(base.daySleepGoalMinutes == 180...210)
@@ -36,9 +36,9 @@ struct SweetSpotEngineTests {
 
   @Test("Age baseline scales cleanly from 3m to 18m")
   func ageScaling() {
-    #expect(SweetSpotEngine.baseline(forAgeMonths: 3).defaultNapCount == 4)
-    #expect(SweetSpotEngine.baseline(forAgeMonths: 8).defaultNapCount == 2)
-    #expect(SweetSpotEngine.baseline(forAgeMonths: 18).defaultNapCount == 1)
+    #expect(SleepWindowEngine.baseline(forAgeMonths: 3).defaultNapCount == 4)
+    #expect(SleepWindowEngine.baseline(forAgeMonths: 8).defaultNapCount == 2)
+    #expect(SleepWindowEngine.baseline(forAgeMonths: 18).defaultNapCount == 1)
   }
 
   @Test("Predicts Nap 1 after morning wake using 2h baseline")
@@ -50,7 +50,7 @@ struct SweetSpotEngineTests {
       endDate: date(2026, 12, 26, 7, 0),
       kind: .night
     )
-    let pred = SweetSpotEngine.predict(for: profile, sessions: [morning], now: date(2026, 12, 26, 8, 30), calendar: cal)
+    let pred = SleepWindowEngine.predict(for: profile, sessions: [morning], now: date(2026, 12, 26, 8, 30), calendar: cal)
     #expect(pred != nil)
     #expect(pred?.label == "Nap 1")
     #expect(pred?.predictedWakeWindowMinutes == 120)
@@ -66,7 +66,7 @@ struct SweetSpotEngineTests {
       SleepSessionData(babyID: profile.id, startDate: date(2026, 12, 25, 19, 30), endDate: date(2026, 12, 26, 7, 0), kind: .night),
       SleepSessionData(babyID: profile.id, startDate: date(2026, 12, 26, 9, 0), endDate: date(2026, 12, 26, 9, 30), kind: .nap),
     ]
-    let pred = SweetSpotEngine.predict(for: profile, sessions: sessions, now: date(2026, 12, 26, 10, 30), calendar: cal)
+    let pred = SleepWindowEngine.predict(for: profile, sessions: sessions, now: date(2026, 12, 26, 10, 30), calendar: cal)
     #expect(pred?.label == "Nap 2")
     #expect(pred?.shortNapAdjustmentMinutes == 9)
     #expect(pred?.predictedWakeWindowMinutes == 135 - 9)
@@ -80,7 +80,7 @@ struct SweetSpotEngineTests {
       SleepSessionData(babyID: profile.id, startDate: date(2026, 12, 26, 9, 0), endDate: date(2026, 12, 26, 10, 15), kind: .nap),
       SleepSessionData(babyID: profile.id, startDate: date(2026, 12, 26, 12, 30), endDate: date(2026, 12, 26, 14, 0), kind: .nap),
     ]
-    let pred = SweetSpotEngine.predict(for: profile, sessions: sessions, now: date(2026, 12, 26, 15, 45), calendar: cal)
+    let pred = SleepWindowEngine.predict(for: profile, sessions: sessions, now: date(2026, 12, 26, 15, 45), calendar: cal)
     #expect(pred?.label == "Nap 3")
     // Window center = 14:00 + 150m = 16:30. Bedtime latest = 20:00. Final WW = 165m -> max nap end 17:15 -> 45m cap.
     #expect(pred?.recommendedNapCapMinutes == 45)
@@ -98,7 +98,7 @@ struct SweetSpotEngineTests {
     }
     sessions.append(SleepSessionData(babyID: profile.id, startDate: date(2026, 12, 25, 19, 30), endDate: date(2026, 12, 26, 7, 0), kind: .night))
 
-    let pred = SweetSpotEngine.predict(for: profile, sessions: sessions, now: date(2026, 12, 26, 8, 0), calendar: cal)
+    let pred = SleepWindowEngine.predict(for: profile, sessions: sessions, now: date(2026, 12, 26, 8, 0), calendar: cal)
     #expect(pred != nil)
     #expect((pred?.usedPersonalSamples ?? 0) >= 3)
     // 0.6 * 140 + 0.4 * 120 = 132, plus +10 offset = 142
@@ -114,7 +114,7 @@ struct SweetSpotEngineTests {
       SleepSessionData(babyID: profile.id, startDate: date(2026, 12, 26, 12, 30), endDate: date(2026, 12, 26, 13, 45), kind: .nap),
       SleepSessionData(babyID: profile.id, startDate: date(2026, 12, 26, 16, 15), endDate: nil, kind: .nap),
     ]
-    let pred = SweetSpotEngine.predict(for: profile, sessions: sessions, now: date(2026, 12, 26, 16, 30), calendar: cal)
+    let pred = SleepWindowEngine.predict(for: profile, sessions: sessions, now: date(2026, 12, 26, 16, 30), calendar: cal)
     #expect(pred?.isActiveSleep == true)
     #expect(pred?.label == "Nap 3")
     #expect(pred?.recommendedWakeBy == date(2026, 12, 26, 17, 0))
@@ -132,7 +132,7 @@ struct SweetSpotEngineTests {
       // Active Nap 3 starting early at 13:34
       SleepSessionData(babyID: profile.id, startDate: date(2026, 12, 26, 13, 34), endDate: nil, kind: .nap),
     ]
-    let pred = SweetSpotEngine.predict(for: profile, sessions: sessions, now: date(2026, 12, 26, 13, 45), calendar: cal)
+    let pred = SleepWindowEngine.predict(for: profile, sessions: sessions, now: date(2026, 12, 26, 13, 45), calendar: cal)
     #expect(pred?.label == "Nap 3")
     #expect(pred?.recommendedNapCapMinutes == 107)
     #expect(pred?.recommendedWakeBy == date(2026, 12, 26, 15, 21))
@@ -149,7 +149,7 @@ struct SweetSpotEngineTests {
       // Active Nap 3 starting late at 16:40; bedtime latest 20:00 - 165m final WW = 17:15 -> 35m ceiling
       SleepSessionData(babyID: profile.id, startDate: date(2026, 12, 26, 16, 40), endDate: nil, kind: .nap),
     ]
-    let pred = SweetSpotEngine.predict(for: profile, sessions: sessions, now: date(2026, 12, 26, 16, 45), calendar: cal)
+    let pred = SleepWindowEngine.predict(for: profile, sessions: sessions, now: date(2026, 12, 26, 16, 45), calendar: cal)
     #expect(pred?.label == "Nap 3")
     #expect(pred?.recommendedNapCapMinutes == 35)
     #expect(pred?.recommendedWakeBy == date(2026, 12, 26, 17, 15))

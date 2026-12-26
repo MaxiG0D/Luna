@@ -3,7 +3,7 @@ import LunaCore
 import SwiftUI
 import WidgetKit
 
-struct SweetSpotWidgetView: View {
+struct SleepWindowWidgetView: View {
   let entry: LunaWidgetEntry
   @Environment(\.widgetFamily) private var family
 
@@ -85,7 +85,7 @@ struct SweetSpotWidgetView: View {
                 .font(.caption2)
                 .foregroundStyle(.secondary)
             } else {
-              Text("\(prediction.label) SweetSpot")
+              Text("\(prediction.label) window")
                 .font(.caption.weight(.semibold))
                 .foregroundStyle(.secondary)
               Text(SleepFormatting.shortTime(prediction.windowCenter))
@@ -190,7 +190,7 @@ struct SweetSpotWidgetView: View {
             .font(.caption2)
             .foregroundStyle(.secondary)
         } else {
-          Text("SweetSpot · \(prediction.label)")
+          Text("Next · \(prediction.label)")
             .font(.caption2.weight(.semibold))
             .foregroundStyle(.secondary)
           Text(SleepFormatting.shortTime(prediction.windowCenter))
@@ -214,14 +214,14 @@ struct SweetSpotWidgetView: View {
   }
 }
 
-struct SweetSpotWidget: Widget {
-  let kind = "SweetSpotWidget"
+struct SleepWindowWidget: Widget {
+  let kind = "SleepWindowWidget"
 
   var body: some WidgetConfiguration {
     StaticConfiguration(kind: kind, provider: LunaTimelineProvider()) { entry in
-      SweetSpotWidgetView(entry: entry)
+      SleepWindowWidgetView(entry: entry)
     }
-    .configurationDisplayName("SweetSpot")
+    .configurationDisplayName("Sleep Window")
     .description("Next nap or bedtime window and live sleep timer.")
     .supportedFamilies([.systemSmall, .systemMedium, .accessoryCircular, .accessoryRectangular])
   }

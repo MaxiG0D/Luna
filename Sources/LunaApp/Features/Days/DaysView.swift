@@ -4,7 +4,7 @@ import SwiftUI
 struct DaysView: View {
   let baby: BabyProfileData
   let sessions: [SleepSessionData]
-  let prediction: SweetSpotPrediction?
+  let prediction: SleepWindowPrediction?
   let onSaveSession: (SleepSessionData) -> Void
   let onDeleteSession: (UUID) -> Void
 
@@ -85,11 +85,11 @@ struct DaysView: View {
     VStack(alignment: .leading, spacing: 8) {
       HStack(alignment: .firstTextBaseline) {
         Text(day.isToday ? "Today" : day.date.formatted(.dateTime.weekday(.wide).month(.abbreviated).day()))
-          .font(.subheadline.weight(.semibold))
+          .font(LunaType.sectionHeader)
           .foregroundStyle(LunaColors.inkSecondary)
         Spacer()
         Text("\(day.sessions.count) \(day.sessions.count == 1 ? "entry" : "entries")")
-          .font(.footnote.weight(.medium))
+          .font(LunaType.rowSub.weight(.medium))
           .foregroundStyle(LunaColors.inkTertiary)
           .monospacedDigit()
       }
@@ -98,13 +98,14 @@ struct DaysView: View {
       VStack(spacing: 0) {
         if day.sessions.isEmpty {
           Text("No sleep recorded for this day.")
-            .font(.subheadline)
+            .font(LunaType.rowTime)
             .foregroundStyle(LunaColors.inkTertiary)
             .frame(maxWidth: .infinity, alignment: .leading)
             .padding(14)
         } else {
-          let sorted = day.sessions.sorted { $0.startDate < $1.startDate }
-          ForEach(Array(sorted.enumerated()), id: \.element.id) { idx, session in
+          let rows = numberedRows(for: day.sessions)
+          ForEach(Array(rows.enumerated()), id: \.element.session.id) { idx, row in
+            let session = row.session
             Button {
               editingSession = session
             } label: {
@@ -113,8 +114,8 @@ struct DaysView: View {
                   .fill(session.isActive ? LunaColors.warm : (session.kind == .night ? LunaColors.night : LunaColors.nap))
                   .frame(width: 8, height: 8)
 
-                Text(session.kind.displayName)
-                  .font(.subheadline.weight(.medium))
+                Text(row.title)
+                  .font(LunaType.rowTitle)
                   .foregroundStyle(LunaColors.ink)
 
                 Spacer()
@@ -122,17 +123,17 @@ struct DaysView: View {
                 VStack(alignment: .trailing, spacing: 2) {
                   if let end = session.endDate {
                     Text("\(SleepFormatting.compactTime(session.startDate)) – \(SleepFormatting.compactTime(end))")
-                      .font(.subheadline)
+                      .font(LunaType.rowTime)
                       .foregroundStyle(LunaColors.ink)
                     Text(SleepFormatting.duration(interval: end.timeIntervalSince(session.startDate)))
-                      .font(.caption)
+                      .font(LunaType.rowSub)
                       .foregroundStyle(LunaColors.inkSecondary)
                   } else {
                     Text("\(SleepFormatting.compactTime(session.startDate)) – Now")
-                      .font(.subheadline)
+                      .font(LunaType.rowTime)
                       .foregroundStyle(LunaColors.warm)
                     Text(SleepFormatting.duration(interval: session.duration(asOf: .now)))
-                      .font(.caption)
+                      .font(LunaType.rowSub)
                       .foregroundStyle(LunaColors.warm.opacity(0.85))
                   }
                 }
@@ -143,18 +144,30 @@ struct DaysView: View {
                   .foregroundStyle(LunaColors.inkTertiary.opacity(0.6))
               }
               .padding(.horizontal, 14)
-              .padding(.vertical, 11)
+              .padding(.vertical, 12)
               .contentShape(Rectangle())
             }
             .buttonStyle(.plain)
 
-            if idx < sorted.count - 1 {
+            if idx < rows.count - 1 {
               Divider().padding(.leading, 32)
             }
           }
         }
       }
       .background(RoundedRectangle(cornerRadius: 16, style: .continuous).fill(LunaColors.surface))
+    }
+  }
+
+  private func numberedRows(for sessions: [SleepSessionData]) -> [(title: String, session: SleepSessionData)] {
+    let sorted = sessions.sorted { $0.startDate < $1.startDate }
+    var napCounter = 0
+    return sorted.map { session in
+      if session.kind == .night {
+        return ("Night", session)
+      }
+      napCounter += 1
+      return ("Nap \(napCounter)", session)
     }
   }
 }

@@ -2,7 +2,7 @@ import LunaCore
 import SwiftUI
 
 struct WakeWindowBar: View {
-  let prediction: SweetSpotPrediction
+  let prediction: SleepWindowPrediction
   let now: Date
 
   var body: some View {

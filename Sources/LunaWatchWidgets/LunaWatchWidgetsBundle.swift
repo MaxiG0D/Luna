@@ -34,15 +34,15 @@ struct WatchProvider: TimelineProvider {
   }
 }
 
-struct WatchSweetSpotWidget: Widget {
-  let kind = "WatchSweetSpotWidget"
+struct WatchSleepWindowWidget: Widget {
+  let kind = "WatchSleepWindowWidget"
   private let warm = Color(red: 222 / 255, green: 138 / 255, blue: 94 / 255)
 
   var body: some WidgetConfiguration {
     StaticConfiguration(kind: kind, provider: WatchProvider()) { entry in
       WatchWidgetView(entry: entry, warm: warm)
     }
-    .configurationDisplayName("Luna SweetSpot")
+    .configurationDisplayName("Luna Sleep Window")
     .description("Next sleep window and active timer.")
     .supportedFamilies([.accessoryRectangular, .accessoryCircular, .accessoryInline])
   }
@@ -92,7 +92,7 @@ struct WatchWidgetView: View {
     default:
       VStack(alignment: .leading, spacing: 2) {
         if let pred = entry.snapshot.prediction {
-          Text(pred.isActiveSleep ? "Sleeping" : "SweetSpot")
+          Text(pred.isActiveSleep ? "Sleeping" : "Next Sleep")
             .font(.caption2.weight(.semibold))
             .foregroundStyle(.secondary)
           if pred.isActiveSleep, let active = pred.activeSession {
@@ -126,6 +126,6 @@ struct WatchWidgetView: View {
 @main
 struct LunaWatchWidgetsBundle: WidgetBundle {
   var body: some Widget {
-    WatchSweetSpotWidget()
+    WatchSleepWindowWidget()
   }
 }

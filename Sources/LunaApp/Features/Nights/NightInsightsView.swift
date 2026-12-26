@@ -91,18 +91,18 @@ struct NightInsightsView: View {
   private func metricColumn(title: String, value: String, subtitle: String) -> some View {
     VStack(alignment: .leading, spacing: 3) {
       Text(title)
-        .font(.caption)
+        .font(LunaType.statLabel)
         .foregroundStyle(LunaColors.inkSecondary)
         .lineLimit(1)
         .minimumScaleFactor(0.75)
       Text(value)
-        .font(.title2.bold())
+        .font(LunaType.statValue)
         .foregroundStyle(LunaColors.ink)
         .monospacedDigit()
         .lineLimit(1)
         .minimumScaleFactor(0.75)
       Text(subtitle)
-        .font(.caption2)
+        .font(LunaType.rowSub)
         .foregroundStyle(LunaColors.inkSecondary)
         .monospacedDigit()
         .lineLimit(1)
@@ -113,9 +113,11 @@ struct NightInsightsView: View {
   }
 
   private func stretchChartCard(_ report: NightWakingReport) -> some View {
-    let maxHours = max(4.0, (Double(report.nights.map(\.longestStretchMinutes).max() ?? 240) / 60.0).rounded(.up) + 1.0)
-    let maxWakes = max(4.0, Double(report.nights.map(\.wakeCount).max() ?? 4))
     let nights = report.nights
+    let maxHours = max(4.0, (Double(nights.map(\.longestStretchMinutes).max() ?? 240) / 60.0).rounded(.up) + 1.0)
+    let rawMaxWakes = max(4, nights.map(\.wakeCount).max() ?? 4)
+    let maxWakesInt = rawMaxWakes.isMultiple(of: 2) ? rawMaxWakes : rawMaxWakes + 1
+    let maxWakes = Double(maxWakesInt)
     let xDomain: ClosedRange<Date>? = {
       guard let first = nights.first?.date,
             let last = nights.last?.date,
@@ -132,20 +134,42 @@ struct NightInsightsView: View {
     }()
 
     return VStack(alignment: .leading, spacing: 10) {
-      HStack(alignment: .firstTextBaseline) {
+      HStack(alignment: .center, spacing: 12) {
         Text("Longest Continuous Night Stretch")
-          .font(.subheadline.weight(.semibold))
+          .font(LunaType.cardTitle)
           .foregroundStyle(LunaColors.ink)
-        Spacer()
-        Text("Bars: stretch · Line: wakes")
-          .font(.caption2)
-          .foregroundStyle(LunaColors.inkSecondary)
+          .lineLimit(1)
+          .minimumScaleFactor(0.85)
+        Spacer(minLength: 8)
+        HStack(spacing: 10) {
+          HStack(spacing: 4) {
+            RoundedRectangle(cornerRadius: 2)
+              .fill(LunaColors.night)
+              .frame(width: 8, height: 8)
+            Text("Stretch (h)")
+              .font(LunaType.legend)
+              .foregroundStyle(LunaColors.inkSecondary)
+          }
+          HStack(spacing: 4) {
+            ZStack {
+              Rectangle()
+                .fill(LunaColors.wake)
+                .frame(width: 12, height: 2)
+              Circle()
+                .fill(LunaColors.wake)
+                .frame(width: 5, height: 5)
+            }
+            Text("Night wakes")
+              .font(LunaType.legend)
+              .foregroundStyle(LunaColors.inkSecondary)
+          }
+        }
+        .fixedSize()
       }
 
       Chart {
         ForEach(Array(nights.enumerated()), id: \.element.id) { idx, night in
           let stretchHours = Double(night.longestStretchMinutes) / 60.0
-          let scaledWake = (Double(night.wakeCount) / maxWakes) * maxHours
 
           BarMark(
             x: .value("Night", night.date, unit: .day),
@@ -154,6 +178,10 @@ struct NightInsightsView: View {
           )
           .clipShape(RoundedRectangle(cornerRadius: 4, style: .continuous))
           .foregroundStyle(idx == nights.count - 1 ? LunaColors.warm : LunaColors.night)
+        }
+
+        ForEach(nights) { night in
+          let scaledWake = (Double(night.wakeCount) / maxWakes) * maxHours
 
           LineMark(
             x: .value("Night", night.date, unit: .day),
@@ -167,7 +195,7 @@ struct NightInsightsView: View {
             y: .value("Wakes", scaledWake)
           )
           .foregroundStyle(LunaColors.wake)
-          .symbolSize(24)
+          .symbolSize(26)
         }
       }
       .chartYScale(domain: 0...maxHours)
@@ -178,8 +206,19 @@ struct NightInsightsView: View {
           AxisValueLabel {
             if let h = value.as(Int.self) {
               Text("\(h)h")
-                .font(.caption2)
+                .font(LunaType.axisTick)
                 .foregroundStyle(LunaColors.inkTertiary)
+                .monospacedDigit()
+            }
+          }
+        }
+        AxisMarks(position: .trailing, values: [0.0, maxHours / 2.0, maxHours]) { value in
+          AxisValueLabel {
+            if let y = value.as(Double.self) {
+              let wakes = Int((y / maxHours * maxWakes).rounded())
+              Text("\(wakes)w")
+                .font(LunaType.axisTick)
+                .foregroundStyle(LunaColors.wake.opacity(0.85))
                 .monospacedDigit()
             }
           }
@@ -206,7 +245,7 @@ struct NightInsightsView: View {
   private func wakeClusterCard(_ report: NightWakingReport) -> some View {
     VStack(alignment: .leading, spacing: 10) {
       Text("When Night Wakes Cluster")
-        .font(.subheadline.weight(.semibold))
+        .font(LunaType.cardTitle)
         .foregroundStyle(LunaColors.ink)
 
       Chart(report.hourlyWakeClusters) { bucket in
@@ -239,7 +278,7 @@ struct NightInsightsView: View {
   private func daytimeBalanceCard(_ report: NightWakingReport) -> some View {
     VStack(alignment: .leading, spacing: 12) {
       Text("Daytime Balance vs. Night Wakes")
-        .font(.subheadline.weight(.semibold))
+        .font(LunaType.cardTitle)
         .foregroundStyle(LunaColors.ink)
 
       VStack(spacing: 10) {
@@ -276,11 +315,11 @@ struct NightInsightsView: View {
   private func balanceRow(title: String, detail: String) -> some View {
     HStack {
       Text(title)
-        .font(.caption)
+        .font(LunaType.rowSub)
         .foregroundStyle(LunaColors.inkSecondary)
       Spacer()
       Text(detail)
-        .font(.caption.weight(.semibold))
+        .font(LunaType.rowTitle)
         .foregroundStyle(LunaColors.ink)
         .monospacedDigit()
     }

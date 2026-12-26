@@ -90,7 +90,7 @@ struct RootView: View {
   private func mainInterface(babyRow: BabyProfile) -> some View {
     let baby = babyRow.toCore()
     let sessions = sessionRows.filter { $0.babyID == baby.id }.map { $0.toCore() }
-    let prediction = SweetSpotEngine.predict(for: baby, sessions: sessions, now: .now)
+    let prediction = SleepWindowEngine.predict(for: baby, sessions: sessions, now: .now)
 
     let tabView = TabView(selection: selectedTabBinding) {
       Tab("Today", systemImage: "clock", value: LunaTab.today) {
@@ -235,10 +235,10 @@ struct RootView: View {
     guard let babyRow = primaryBaby else { return }
     let baby = babyRow.toCore()
     let sessions = sessionRows.filter { $0.babyID == baby.id }.map { $0.toCore() }
-    let prediction = SweetSpotEngine.predict(for: baby, sessions: sessions, now: .now)
+    let prediction = SleepWindowEngine.predict(for: baby, sessions: sessions, now: .now)
     WidgetCenter.shared.reloadAllTimelines()
     Task {
-      await SweetSpotNotificationScheduler.reschedule(profile: baby, prediction: prediction)
+      await SleepWindowNotificationScheduler.reschedule(profile: baby, prediction: prediction)
       #if os(iOS) && canImport(ActivityKit)
       await LiveActivityManager.reconcile(baby: baby, prediction: prediction)
       #endif

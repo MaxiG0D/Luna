@@ -9,13 +9,13 @@ import SQLiteData
 public struct LunaSnapshot: Sendable, Equatable {
   public let baby: BabyProfileData?
   public let activeSession: SleepSessionData?
-  public let prediction: SweetSpotPrediction?
+  public let prediction: SleepWindowPrediction?
   public let recentReport: NightWakingReport?
 
   public init(
     baby: BabyProfileData?,
     activeSession: SleepSessionData?,
-    prediction: SweetSpotPrediction?,
+    prediction: SleepWindowPrediction?,
     recentReport: NightWakingReport?
   ) {
     self.baby = baby
@@ -113,7 +113,7 @@ public enum SleepRepository {
         .map { $0.toCore() }
 
       let active = sessions.last(where: { $0.isActive })
-      let prediction = SweetSpotEngine.predict(for: baby, sessions: sessions, now: now, calendar: calendar)
+      let prediction = SleepWindowEngine.predict(for: baby, sessions: sessions, now: now, calendar: calendar)
       let report = NightWakeAnalyzer.analyze(sessions: sessions, rangeDays: 7, endingAt: now, calendar: calendar)
       return LunaSnapshot(baby: baby, activeSession: active, prediction: prediction, recentReport: report)
     }

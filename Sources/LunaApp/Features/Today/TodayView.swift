@@ -5,7 +5,7 @@ import SwiftUI
 struct TodayView: View {
   let baby: BabyProfileData
   let sessions: [SleepSessionData]
-  let prediction: SweetSpotPrediction?
+  let prediction: SleepWindowPrediction?
   let onStartSleep: (SleepKind) -> Void
   let onEndSleep: () -> Void
   let onSaveSession: (SleepSessionData) -> Void
@@ -63,7 +63,7 @@ struct TodayView: View {
     ScrollView {
       VStack(alignment: .leading, spacing: 18) {
         subtitleHeader
-        sweetSpotHero
+        sleepWindowHero
         todayLogSection
         summaryFooter
       }
@@ -79,7 +79,7 @@ struct TodayView: View {
         ScrollView {
           VStack(alignment: .leading, spacing: 18) {
             subtitleHeader
-            sweetSpotHero
+            sleepWindowHero
             todayLogSection
           }
           .padding(20)
@@ -96,7 +96,7 @@ struct TodayView: View {
         ScrollView {
           VStack(alignment: .leading, spacing: 18) {
             subtitleHeader
-            sweetSpotHero
+            sleepWindowHero
             todayLogSection
           }
           .padding(20)
@@ -129,7 +129,7 @@ struct TodayView: View {
     .padding(.horizontal, 2)
   }
 
-  private var sweetSpotHero: some View {
+  private var sleepWindowHero: some View {
     TimelineView(.periodic(from: .now, by: 15)) { context in
       let now = context.date
       VStack(alignment: .leading, spacing: 14) {
@@ -147,7 +147,7 @@ struct TodayView: View {
     }
   }
 
-  private func activeHeroContent(prediction: SweetSpotPrediction, session: SleepSessionData, now: Date) -> some View {
+  private func activeHeroContent(prediction: SleepWindowPrediction, session: SleepSessionData, now: Date) -> some View {
     VStack(alignment: .leading, spacing: 12) {
       HStack {
         Text("Sleeping · \(prediction.label)")
@@ -219,17 +219,17 @@ struct TodayView: View {
     }
   }
 
-  private func awakeHeroContent(prediction: SweetSpotPrediction, now: Date) -> some View {
+  private func awakeHeroContent(prediction: SleepWindowPrediction, now: Date) -> some View {
     let minsUntil = prediction.minutesUntilCenter(asOf: now)
     let countdownText: String = {
       if minsUntil > 1 { return "in \(SleepFormatting.duration(minutes: minsUntil))" }
-      if minsUntil >= -10 { return "SweetSpot now" }
+      if minsUntil >= -10 { return "Ready now" }
       return "\(SleepFormatting.duration(minutes: abs(minsUntil))) past"
     }()
 
     return VStack(alignment: .leading, spacing: 10) {
       HStack {
-        Text("\(prediction.label) SweetSpot")
+        Text("\(prediction.label) window")
           .font(.footnote.weight(.semibold))
           .foregroundStyle(LunaColors.inkSecondary)
         Spacer()
@@ -305,7 +305,7 @@ struct TodayView: View {
       Text("Ready to track")
         .font(.title2.bold())
         .foregroundStyle(LunaColors.ink)
-      Text("Start a sleep session or import your Huckleberry CSV in Settings to unlock personalized SweetSpot windows.")
+      Text("Start a sleep session or import your Huckleberry CSV in Settings to unlock personalized sleep windows.")
         .font(.subheadline)
         .foregroundStyle(LunaColors.inkSecondary)
       HStack(spacing: 10) {
@@ -340,14 +340,14 @@ struct TodayView: View {
 
     return VStack(alignment: .leading, spacing: 8) {
       Text("Today")
-        .font(.footnote.weight(.semibold))
+        .font(LunaType.sectionHeader)
         .foregroundStyle(LunaColors.inkSecondary)
         .padding(.horizontal, 4)
 
       VStack(spacing: 0) {
         if loggedToday.isEmpty && upcoming.isEmpty {
           Text("No sleep logged today yet.")
-            .font(.subheadline)
+            .font(LunaType.rowTime)
             .foregroundStyle(LunaColors.inkTertiary)
             .frame(maxWidth: .infinity, alignment: .leading)
             .padding(14)
@@ -363,7 +363,7 @@ struct TodayView: View {
                   .frame(width: 8, height: 8)
 
                 Text(item.title)
-                  .font(.subheadline.weight(.medium))
+                  .font(LunaType.rowTitle)
                   .foregroundStyle(LunaColors.ink)
 
                 Spacer()
@@ -371,17 +371,17 @@ struct TodayView: View {
                 VStack(alignment: .trailing, spacing: 2) {
                   if session.isActive {
                     Text(item.timeRange)
-                      .font(.subheadline)
+                      .font(LunaType.rowTime)
                       .foregroundStyle(LunaColors.warm)
                     Text(item.durationText)
-                      .font(.caption)
+                      .font(LunaType.rowSub)
                       .foregroundStyle(LunaColors.warm.opacity(0.85))
                   } else {
                     Text(item.timeRange)
-                      .font(.subheadline)
+                      .font(LunaType.rowTime)
                       .foregroundStyle(LunaColors.ink)
                     Text(item.durationText)
-                      .font(.caption)
+                      .font(LunaType.rowSub)
                       .foregroundStyle(LunaColors.inkSecondary)
                   }
                 }
@@ -392,7 +392,7 @@ struct TodayView: View {
                   .foregroundStyle(LunaColors.inkTertiary.opacity(0.6))
               }
               .padding(.horizontal, 14)
-              .padding(.vertical, 11)
+              .padding(.vertical, 12)
               .contentShape(Rectangle())
             }
             .buttonStyle(.plain)
@@ -413,13 +413,13 @@ struct TodayView: View {
                 .frame(width: 8, height: 8)
 
               Text(slot.label)
-                .font(.subheadline)
+                .font(LunaType.rowTime)
                 .foregroundStyle(LunaColors.inkSecondary)
 
               Spacer()
 
               Text("~\(SleepFormatting.compactTime(slot.targetTime))")
-                .font(.subheadline)
+                .font(LunaType.rowTime)
                 .foregroundStyle(LunaColors.inkTertiary)
                 .monospacedDigit()
             }
@@ -449,7 +449,7 @@ struct TodayView: View {
         Text("Last night · \(latestNight.wakeCount) \(latestNight.wakeCount == 1 ? "wake" : "wakes")")
       }
     }
-    .font(.footnote)
+    .font(LunaType.rowSub)
     .foregroundStyle(LunaColors.inkSecondary)
     .monospacedDigit()
     .padding(.horizontal, 4)
@@ -496,10 +496,10 @@ struct TodayView: View {
   private func statCell(title: String, value: String) -> some View {
     VStack(alignment: .leading, spacing: 3) {
       Text(title)
-        .font(.caption)
+        .font(LunaType.statLabel)
         .foregroundStyle(LunaColors.inkSecondary)
       Text(value)
-        .font(.title3.weight(.semibold))
+        .font(LunaType.statValue)
         .foregroundStyle(LunaColors.ink)
         .monospacedDigit()
     }

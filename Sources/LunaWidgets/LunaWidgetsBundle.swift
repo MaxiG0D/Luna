@@ -4,7 +4,7 @@ import WidgetKit
 @main
 struct LunaWidgetsBundle: WidgetBundle {
   var body: some Widget {
-    SweetSpotWidget()
+    SleepWindowWidget()
     #if os(iOS) && canImport(ActivityKit)
     SleepLiveActivity()
     #endif

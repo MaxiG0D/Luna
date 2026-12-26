@@ -63,7 +63,7 @@ public enum DayTimelineBuilder {
     sessions: [SleepSessionData],
     days: Int,
     endingAt now: Date = .now,
-    prediction: SweetSpotPrediction? = nil,
+    prediction: SleepWindowPrediction? = nil,
     calendar: Calendar = .current
   ) -> [DayTimeline] {
     let clampedDays = max(1, days)
