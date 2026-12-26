@@ -180,10 +180,18 @@ public enum SleepFormatting {
     return String(format: "%02d:%02d", m, s)
   }
 
-  public static func compactTime(_ date: Date, calendar: Calendar = .current) -> String {
+  public static func uses24HourClock(locale: Locale = .current) -> Bool {
+    let format = DateFormatter.dateFormat(fromTemplate: "j", options: 0, locale: locale) ?? ""
+    return !format.contains("a")
+  }
+
+  public static func compactTime(_ date: Date, calendar: Calendar = .current, locale: Locale = .current) -> String {
     let comps = calendar.dateComponents([.hour, .minute], from: date)
     let hour24 = comps.hour ?? 0
     let minute = comps.minute ?? 0
+    if uses24HourClock(locale: locale) {
+      return String(format: "%02d:%02d", hour24, minute)
+    }
     let suffix = hour24 >= 12 ? "p" : "a"
     let hour12 = hour24 % 12 == 0 ? 12 : hour24 % 12
     return "\(hour12):\(String(format: "%02d", minute))\(suffix)"
@@ -198,10 +206,13 @@ public enum SleepFormatting {
     return (comps.hour ?? 0) * 60 + (comps.minute ?? 0)
   }
 
-  public static func formatMinutesFromMidnight(_ minutes: Int) -> String {
+  public static func formatMinutesFromMidnight(_ minutes: Int, locale: Locale = .current) -> String {
     let wrapped = ((minutes % 1440) + 1440) % 1440
     let h24 = wrapped / 60
     let m = wrapped % 60
+    if uses24HourClock(locale: locale) {
+      return String(format: "%02d:%02d", h24, m)
+    }
     let period = h24 >= 12 ? "PM" : "AM"
     let h12 = h24 % 12 == 0 ? 12 : h24 % 12
     return "\(h12):\(String(format: "%02d", m)) \(period)"

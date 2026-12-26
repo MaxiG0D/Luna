@@ -69,7 +69,7 @@ struct NightInsightsView: View {
   }
 
   private func headlineMetrics(_ report: NightWakingReport) -> some View {
-    HStack(spacing: 0) {
+    HStack(alignment: .top, spacing: 0) {
       metricColumn(
         title: "Longest Stretch",
         value: SleepFormatting.duration(minutes: report.averageLongestStretchMinutes),
@@ -96,22 +96,45 @@ struct NightInsightsView: View {
       Text(title)
         .font(.caption)
         .foregroundStyle(LunaColors.inkSecondary)
+        .lineLimit(1)
+        .minimumScaleFactor(0.75)
       Text(value)
         .font(.title2.bold())
         .foregroundStyle(LunaColors.ink)
         .monospacedDigit()
+        .lineLimit(1)
+        .minimumScaleFactor(0.75)
       Text(subtitle)
         .font(.caption2)
         .foregroundStyle(LunaColors.inkSecondary)
         .monospacedDigit()
+        .lineLimit(1)
+        .minimumScaleFactor(0.75)
     }
     .frame(maxWidth: .infinity, alignment: .leading)
-    .padding(.horizontal, 10)
+    .padding(.horizontal, 8)
   }
 
   private func stretchChartCard(_ report: NightWakingReport) -> some View {
     let maxHours = max(4.0, (Double(report.nights.map(\.longestStretchMinutes).max() ?? 240) / 60.0).rounded(.up) + 1.0)
     let maxWakes = max(4.0, Double(report.nights.map(\.wakeCount).max() ?? 4))
+    let nights = report.nights
+    let xDomain: ClosedRange<Date>? = {
+      guard let first = nights.first?.date,
+            let last = nights.last?.date,
+            let end = calendar.date(byAdding: .day, value: 1, to: last),
+            first < end
+      else { return nil }
+      return first...end
+    }()
+    let xTickDates: [Date] = {
+      guard !nights.isEmpty else { return [] }
+      let step = max(1, Int(ceil(Double(nights.count) / 5.0)))
+      let indices = stride(from: nights.count - 1, through: 0, by: -step).reversed()
+      return indices.compactMap { idx in
+        calendar.date(byAdding: .hour, value: 12, to: nights[idx].date) ?? nights[idx].date
+      }
+    }()
 
     return VStack(alignment: .leading, spacing: 10) {
       HStack(alignment: .firstTextBaseline) {
@@ -125,28 +148,27 @@ struct NightInsightsView: View {
       }
 
       Chart {
-        ForEach(Array(report.nights.enumerated()), id: \.element.id) { idx, night in
-          let label = night.date.formatted(.dateTime.month(.abbreviated).day())
+        ForEach(Array(nights.enumerated()), id: \.element.id) { idx, night in
           let stretchHours = Double(night.longestStretchMinutes) / 60.0
           let scaledWake = (Double(night.wakeCount) / maxWakes) * maxHours
 
           BarMark(
-            x: .value("Night", label),
+            x: .value("Night", night.date, unit: .day),
             y: .value("Hours", stretchHours),
             width: .ratio(0.62)
           )
           .clipShape(RoundedRectangle(cornerRadius: 4, style: .continuous))
-          .foregroundStyle(idx == report.nights.count - 1 ? LunaColors.warm : LunaColors.night)
+          .foregroundStyle(idx == nights.count - 1 ? LunaColors.warm : LunaColors.night)
 
           LineMark(
-            x: .value("Night", label),
+            x: .value("Night", night.date, unit: .day),
             y: .value("Wakes", scaledWake)
           )
           .foregroundStyle(LunaColors.wake)
           .lineStyle(StrokeStyle(lineWidth: 2))
 
           PointMark(
-            x: .value("Night", label),
+            x: .value("Night", night.date, unit: .day),
             y: .value("Wakes", scaledWake)
           )
           .foregroundStyle(LunaColors.wake)
@@ -154,6 +176,7 @@ struct NightInsightsView: View {
         }
       }
       .chartYScale(domain: 0...maxHours)
+      .modifier(OptionalNightXScale(domain: xDomain))
       .chartYAxis {
         AxisMarks(position: .leading) { value in
           AxisGridLine().foregroundStyle(LunaColors.separator.opacity(0.55))
@@ -168,12 +191,14 @@ struct NightInsightsView: View {
         }
       }
       .chartXAxis {
-        AxisMarks(values: .automatic(desiredCount: min(6, report.nights.count))) { value in
-          AxisValueLabel {
-            if let label = value.as(String.self) {
-              Text(label)
+        AxisMarks(values: xTickDates) { value in
+          AxisValueLabel(anchor: .top, collisionResolution: .greedy) {
+            if let date = value.as(Date.self) {
+              Text(date.formatted(.dateTime.month(.abbreviated).day()))
                 .font(.caption2)
                 .foregroundStyle(LunaColors.inkSecondary)
+                .lineLimit(1)
+                .fixedSize()
             }
           }
         }
@@ -315,5 +340,17 @@ struct NightInsightsView: View {
     return delta < 0
       ? String(format: "Down %.1f / night", abs(delta))
       : String(format: "Up %.1f / night", delta)
+  }
+}
+
+private struct OptionalNightXScale: ViewModifier {
+  let domain: ClosedRange<Date>?
+
+  func body(content: Content) -> some View {
+    if let domain {
+      content.chartXScale(domain: domain, range: .plotDimension(startPadding: 10, endPadding: 14))
+    } else {
+      content
+    }
   }
 }

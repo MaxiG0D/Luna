@@ -134,9 +134,12 @@ struct DaysView: View {
                       .font(.caption)
                       .foregroundStyle(LunaColors.inkSecondary)
                   } else {
-                    Text("\(SleepFormatting.compactTime(session.startDate)) · Active")
+                    Text("\(SleepFormatting.compactTime(session.startDate)) – Now")
                       .font(.subheadline)
                       .foregroundStyle(LunaColors.warm)
+                    Text(SleepFormatting.duration(interval: session.duration(asOf: .now)))
+                      .font(.caption)
+                      .foregroundStyle(LunaColors.warm.opacity(0.85))
                   }
                 }
                 .monospacedDigit()

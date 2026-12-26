@@ -57,4 +57,54 @@ struct NightWakeAnalyzerTests {
     let midnightBucket = report.hourlyWakeClusters.first(where: { $0.id == "00-01" })
     #expect(midnightBucket?.count == 2)
   }
+
+  @Test("Formats wake cluster labels for 12-hour and 24-hour locales")
+  func formatsWakeClusterLabelsByLocale() {
+    let report12 = NightWakeAnalyzer.analyze(
+      sessions: [],
+      rangeDays: 7,
+      endingAt: date(2026, 12, 26, 12, 0),
+      calendar: cal,
+      locale: Locale(identifier: "en_US")
+    )
+    let report24 = NightWakeAnalyzer.analyze(
+      sessions: [],
+      rangeDays: 7,
+      endingAt: date(2026, 12, 26, 12, 0),
+      calendar: cal,
+      locale: Locale(identifier: "fr_CA")
+    )
+
+    #expect(report12.hourlyWakeClusters.map(\.id) == ["20-21", "22-23", "00-01", "02-03", "04", "05-06"])
+    #expect(report24.hourlyWakeClusters.map(\.id) == ["20-21", "22-23", "00-01", "02-03", "04", "05-06"])
+    #expect(report12.hourlyWakeClusters.map(\.label) == ["8–9p", "10–11p", "12–1a", "2–3a", "4a", "5–6a"])
+    #expect(report24.hourlyWakeClusters.map(\.label) == ["20–21", "22–23", "00–01", "02–03", "04", "05–06"])
+  }
+
+  @Test("Formats compactTime and minutesFromMidnight for 12-hour and 24-hour locales")
+  func formatsClockTimesByLocale() {
+    let us = Locale(identifier: "en_US")
+    let gb = Locale(identifier: "en_GB")
+    let ca = Locale(identifier: "fr_CA")
+    let midnight = date(2026, 12, 26, 0, 5)
+    let afternoon = date(2026, 12, 26, 13, 25)
+
+    #expect(SleepFormatting.uses24HourClock(locale: us) == false)
+    #expect(SleepFormatting.uses24HourClock(locale: gb) == true)
+    #expect(SleepFormatting.uses24HourClock(locale: ca) == true)
+
+    #expect(SleepFormatting.compactTime(midnight, calendar: cal, locale: us) == "12:05a")
+    #expect(SleepFormatting.compactTime(afternoon, calendar: cal, locale: us) == "1:25p")
+    #expect(SleepFormatting.compactTime(midnight, calendar: cal, locale: gb) == "00:05")
+    #expect(SleepFormatting.compactTime(afternoon, calendar: cal, locale: gb) == "13:25")
+    #expect(SleepFormatting.compactTime(midnight, calendar: cal, locale: ca) == "00:05")
+    #expect(SleepFormatting.compactTime(afternoon, calendar: cal, locale: ca) == "13:25")
+
+    #expect(SleepFormatting.formatMinutesFromMidnight(5, locale: us) == "12:05 AM")
+    #expect(SleepFormatting.formatMinutesFromMidnight(13 * 60 + 25, locale: us) == "1:25 PM")
+    #expect(SleepFormatting.formatMinutesFromMidnight(5, locale: gb) == "00:05")
+    #expect(SleepFormatting.formatMinutesFromMidnight(13 * 60 + 25, locale: gb) == "13:25")
+    #expect(SleepFormatting.formatMinutesFromMidnight(5, locale: ca) == "00:05")
+    #expect(SleepFormatting.formatMinutesFromMidnight(13 * 60 + 25, locale: ca) == "13:25")
+  }
 }

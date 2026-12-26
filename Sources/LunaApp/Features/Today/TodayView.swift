@@ -322,27 +322,49 @@ struct TodayView: View {
             .padding(14)
         } else {
           ForEach(Array(loggedToday.enumerated()), id: \.element.id) { idx, item in
+            let session = item.session
             Button {
-              editingSession = item.session
+              editingSession = session
             } label: {
               HStack(spacing: 10) {
                 Circle()
-                  .fill(item.session.isActive ? LunaColors.warm : (item.session.kind == .night ? LunaColors.night : LunaColors.nap))
+                  .fill(session.isActive ? LunaColors.warm : (session.kind == .night ? LunaColors.night : LunaColors.nap))
                   .frame(width: 8, height: 8)
 
-                Text(item.title)
-                  .font(.subheadline.weight(.medium))
-                  .foregroundStyle(LunaColors.ink)
+                VStack(alignment: .leading, spacing: 2) {
+                  Text(item.title)
+                    .font(.subheadline.weight(.medium))
+                    .foregroundStyle(LunaColors.ink)
+                  if !session.wakeTags.isEmpty {
+                    Text(session.wakeTags.map(\.displayName).joined(separator: " · "))
+                      .font(.caption2)
+                      .foregroundStyle(LunaColors.inkTertiary)
+                  }
+                }
 
                 Spacer()
 
-                Text(item.detail)
-                  .font(.subheadline)
-                  .foregroundStyle(LunaColors.inkSecondary)
-                  .monospacedDigit()
+                VStack(alignment: .trailing, spacing: 2) {
+                  if session.isActive {
+                    Text(item.timeRange)
+                      .font(.subheadline)
+                      .foregroundStyle(LunaColors.warm)
+                    Text(item.durationText)
+                      .font(.caption)
+                      .foregroundStyle(LunaColors.warm.opacity(0.85))
+                  } else {
+                    Text(item.timeRange)
+                      .font(.subheadline)
+                      .foregroundStyle(LunaColors.ink)
+                    Text(item.durationText)
+                      .font(.caption)
+                      .foregroundStyle(LunaColors.inkSecondary)
+                  }
+                }
+                .monospacedDigit()
               }
               .padding(.horizontal, 14)
-              .padding(.vertical, 12)
+              .padding(.vertical, 11)
               .contentShape(Rectangle())
             }
             .buttonStyle(.plain)
@@ -460,7 +482,8 @@ struct TodayView: View {
   private struct TodayRowItem: Identifiable {
     let id: UUID
     let title: String
-    let detail: String
+    let timeRange: String
+    let durationText: String
     let session: SleepSessionData
   }
 
@@ -486,14 +509,22 @@ struct TodayView: View {
       }
 
       let startText = SleepFormatting.compactTime(session.startDate)
-      let detail: String
+      let timeRange: String
+      let durationText: String
       if let end = session.endDate {
-        let dur = SleepFormatting.duration(interval: end.timeIntervalSince(session.startDate))
-        detail = "\(startText) · \(dur)"
+        timeRange = "\(startText) – \(SleepFormatting.compactTime(end))"
+        durationText = SleepFormatting.duration(interval: end.timeIntervalSince(session.startDate))
       } else {
-        detail = "\(startText) · Active"
+        timeRange = "\(startText) – Now"
+        durationText = SleepFormatting.duration(interval: session.duration(asOf: .now))
       }
-      return TodayRowItem(id: session.id, title: title, detail: detail, session: session)
+      return TodayRowItem(
+        id: session.id,
+        title: title,
+        timeRange: timeRange,
+        durationText: durationText,
+        session: session
+      )
     }
   }
 }

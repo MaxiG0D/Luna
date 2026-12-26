@@ -78,7 +78,8 @@ public enum NightWakeAnalyzer {
     sessions: [SleepSessionData],
     rangeDays: Int,
     endingAt now: Date = .now,
-    calendar: Calendar = .current
+    calendar: Calendar = .current,
+    locale: Locale = .current
   ) -> NightWakingReport {
     let clampedDays = max(1, rangeDays)
     let todayStart = calendar.startOfDay(for: now)
@@ -202,7 +203,7 @@ public enum NightWakeAnalyzer {
       ? nil
       : Int((Double(finalWWValues.reduce(0, +)) / Double(finalWWValues.count)).rounded())
 
-    let clusters = buildWakeClusters(from: summaries.flatMap(\.wakeDates), calendar: calendar)
+    let clusters = buildWakeClusters(from: summaries.flatMap(\.wakeDates), calendar: calendar, locale: locale)
 
     let best = buildBalance(for: summaries.filter { $0.wakeCount <= 2 && $0.precedingDaySleepMinutes > 0 })
     let rough = buildBalance(for: summaries.filter { $0.wakeCount >= 3 && $0.precedingDaySleepMinutes > 0 })
@@ -271,14 +272,19 @@ public enum NightWakeAnalyzer {
     )
   }
 
-  private static func buildWakeClusters(from wakeDates: [Date], calendar: Calendar) -> [WakeClusterBucket] {
+  private static func buildWakeClusters(
+    from wakeDates: [Date],
+    calendar: Calendar,
+    locale: Locale
+  ) -> [WakeClusterBucket] {
+    let use24h = SleepFormatting.uses24HourClock(locale: locale)
     let definitions: [(id: String, label: String, hours: Set<Int>)] = [
-      ("20-21", "8–9p", [19, 20, 21]),
-      ("22-23", "10–11p", [22, 23]),
-      ("00-01", "12–1a", [0, 1]),
-      ("02-03", "2–3a", [2, 3]),
-      ("04", "4a", [4]),
-      ("05-06", "5–6a", [5, 6, 7]),
+      ("20-21", use24h ? "20–21" : "8–9p", [19, 20, 21]),
+      ("22-23", use24h ? "22–23" : "10–11p", [22, 23]),
+      ("00-01", use24h ? "00–01" : "12–1a", [0, 1]),
+      ("02-03", use24h ? "02–03" : "2–3a", [2, 3]),
+      ("04", use24h ? "04" : "4a", [4]),
+      ("05-06", use24h ? "05–06" : "5–6a", [5, 6, 7]),
     ]
     var counts = [String: Int]()
     for date in wakeDates {
