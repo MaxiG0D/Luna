@@ -27,7 +27,6 @@ enum DemoShowcase {
       framedWindow(tab: "Today", colorScheme: .light) {
         TodayView(
           baby: baby,
-          sessions: sessions,
           prediction: prediction,
           onStartSleep: { _ in },
           onEndSleep: {},
@@ -36,7 +35,7 @@ enum DemoShowcase {
           onQuickNudge: { _ in }
         )
       },
-      size: NSSize(width: 1280, height: 760),
+      size: NSSize(width: 1060, height: 700),
       colorScheme: .light,
       to: directory.appendingPathComponent("hero-light.png")
     )
@@ -68,12 +67,11 @@ enum DemoShowcase {
     )
 
     // iPhone Triptych (Light Today, Light Days, Dark Night Waking)
-    let phoneSize = NSSize(width: 390, height: 760)
+    let phoneSize = NSSize(width: 382, height: 760)
     let p1 = await renderImage(
       framedPhone(title: "Today", activeTab: 0, colorScheme: .light) {
         TodayView(
           baby: baby,
-          sessions: sessions,
           prediction: prediction,
           onStartSleep: { _ in },
           onEndSleep: {},
@@ -109,7 +107,7 @@ enum DemoShowcase {
     if let p1, let p2, let p3 {
       await renderToFile(
         triptychBackdrop(phones: [p1, p2, p3]),
-        size: NSSize(width: 1320, height: 840),
+        size: NSSize(width: 1340, height: 860),
         colorScheme: .light,
         to: directory.appendingPathComponent("iphone.png")
       )
@@ -193,17 +191,19 @@ enum DemoShowcase {
         endPoint: .bottomTrailing
       )
 
-      HStack(spacing: 32) {
+      HStack(spacing: 45) {
         ForEach(Array(phones.enumerated()), id: \.offset) { _, img in
           Image(nsImage: img)
             .resizable()
             .interpolation(.high)
             .aspectRatio(contentMode: .fit)
-            .frame(width: 390, height: 760)
+            .frame(width: 382, height: 760)
+            .clipShape(RoundedRectangle(cornerRadius: 44, style: .continuous))
+            .shadow(color: Color.black.opacity(0.20), radius: 24, x: 0, y: 14)
         }
       }
-      .padding(.horizontal, 42)
-      .padding(.vertical, 40)
+      .padding(.horizontal, 52)
+      .padding(.vertical, 50)
     }
   }
 
@@ -229,7 +229,6 @@ enum DemoShowcase {
     return ZStack {
       RoundedRectangle(cornerRadius: 44, style: .continuous)
         .fill(Color(red: 26 / 255, green: 26 / 255, blue: 29 / 255))
-        .shadow(color: Color.black.opacity(isDark ? 0.34 : 0.22), radius: 22, x: 0, y: 12)
 
       VStack(spacing: 0) {
         // Status bar + dynamic island
@@ -297,7 +296,7 @@ enum DemoShowcase {
       .clipShape(RoundedRectangle(cornerRadius: 36, style: .continuous))
       .padding(8)
     }
-    .padding(14)
+    .clipShape(RoundedRectangle(cornerRadius: 44, style: .continuous))
     .environment(\.colorScheme, colorScheme)
   }
 

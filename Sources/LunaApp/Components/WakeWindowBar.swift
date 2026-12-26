@@ -51,7 +51,7 @@ struct WakeWindowBar: View {
         Spacer()
         Text("Awake \(SleepFormatting.duration(minutes: prediction.awakeMinutes))")
       }
-      .font(.caption2)
+      .font(LunaType.rowSub)
       .foregroundStyle(LunaColors.inkTertiary)
       .monospacedDigit()
     }

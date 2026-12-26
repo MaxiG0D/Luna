@@ -298,6 +298,42 @@ public enum SleepWindowEngine {
       let elapsed = active.durationMinutes(asOf: now)
       let currentDaySleep = active.kind == .nap ? todayDaySleepMinutes + elapsed : todayDaySleepMinutes
 
+      let activeUpcoming: [UpcomingSleepSlot]
+      let activeEstimatedBedtime: Date?
+      if active.kind == .nap {
+        let activeSlotIndex = completedNapsToday.count
+        let projectedActiveEnd: Date
+        if let wakeBy {
+          projectedActiveEnd = max(now, wakeBy)
+        } else {
+          let expectedDuration = activeSlotIndex == 0 ? 75 : 65
+          projectedActiveEnd = max(
+            now.addingTimeInterval(10 * 60),
+            active.startDate.addingTimeInterval(TimeInterval(expectedDuration * 60))
+          )
+        }
+        let daySleepAfterActive = todayDaySleepMinutes + max(
+          elapsed,
+          Int(projectedActiveEnd.timeIntervalSince(active.startDate) / 60)
+        )
+        let projected = projectRemainingSlots(
+          startingAtSlot: activeSlotIndex + 1,
+          afterEndTime: projectedActiveEnd,
+          priorDaySleepMinutes: daySleepAfterActive,
+          napCount: napCount,
+          baseWindows: baseWindows,
+          offsetMinutes: profile.sweetSpotOffsetMinutes,
+          configuredCap: profile.capLastNapMinutes,
+          bedtimeTarget: bedtimeTarget,
+          daySleepGoal: daySleepGoal
+        )
+        activeUpcoming = projected.slots
+        activeEstimatedBedtime = projected.estimatedBedtime
+      } else {
+        activeUpcoming = []
+        activeEstimatedBedtime = nil
+      }
+
       return SleepWindowPrediction(
         isActiveSleep: true,
         activeSession: active,
@@ -313,13 +349,13 @@ public enum SleepWindowEngine {
         windowEnd: wakeBy ?? active.startDate,
         recommendedWakeBy: wakeBy,
         recommendedNapCapMinutes: capMinutes,
-        estimatedBedtime: nil,
+        estimatedBedtime: activeEstimatedBedtime,
         todayDaySleepMinutes: currentDaySleep,
         daySleepGoalMinutes: daySleepGoal,
         shortNapAdjustmentMinutes: 0,
         usedPersonalSamples: 0,
         baselineWakeWindowsMinutes: baseWindows,
-        upcomingSlots: []
+        upcomingSlots: activeUpcoming
       )
     }
 
@@ -401,61 +437,29 @@ public enum SleepWindowEngine {
       )
     )
 
-    var cursorTime = windowCenter
     var estimatedBedtime: Date? = isBedtime ? windowCenter : nil
 
     if !isBedtime {
-      var currentSlot = slotIndex
-      var projectedDaySleepMinutes = todayDaySleepMinutes
-      while currentSlot < napCount {
-        let expectedDuration: Int
-        if currentSlot == napCount - 1 {
-          expectedDuration = recommendedCap ?? 45
-        } else {
-          expectedDuration = currentSlot == 0 ? 75 : 65
-        }
-        projectedDaySleepMinutes += expectedDuration
-        let napEnd = cursorTime.addingTimeInterval(TimeInterval(expectedDuration * 60))
-        let nextSlot = currentSlot + 1
-        let nextWW = baseWindows[min(nextSlot, baseWindows.count - 1)] + profile.sweetSpotOffsetMinutes
-        let nextStart = napEnd.addingTimeInterval(TimeInterval(max(45, nextWW) * 60))
-
-        if nextSlot >= napCount {
-          upcoming.append(
-            UpcomingSleepSlot(
-              id: "bedtime",
-              label: "Bedtime",
-              kind: .night,
-              targetTime: nextStart,
-              suggestedCapMinutes: nil
-            )
-          )
-          estimatedBedtime = nextStart
-        } else {
-          let isFutureLast = nextSlot == napCount - 1
-          let futureCap = isFutureLast
-            ? dynamicLastNapCapMinutes(
-                configuredCap: profile.capLastNapMinutes,
-                napStart: nextStart,
-                finalWakeWindowMinutes: finalWW,
-                bedtimeTarget: bedtimeTarget,
-                priorDaySleepMinutes: projectedDaySleepMinutes,
-                daySleepGoal: daySleepGoal
-              )
-            : nil
-          upcoming.append(
-            UpcomingSleepSlot(
-              id: "nap-\(nextSlot + 1)",
-              label: "Nap \(nextSlot + 1)",
-              kind: .nap,
-              targetTime: nextStart,
-              suggestedCapMinutes: futureCap
-            )
-          )
-        }
-        cursorTime = nextStart
-        currentSlot = nextSlot
+      let expectedDuration: Int
+      if slotIndex == napCount - 1 {
+        expectedDuration = recommendedCap ?? 45
+      } else {
+        expectedDuration = slotIndex == 0 ? 75 : 65
       }
+      let napEnd = windowCenter.addingTimeInterval(TimeInterval(expectedDuration * 60))
+      let projected = projectRemainingSlots(
+        startingAtSlot: slotIndex + 1,
+        afterEndTime: napEnd,
+        priorDaySleepMinutes: todayDaySleepMinutes + expectedDuration,
+        napCount: napCount,
+        baseWindows: baseWindows,
+        offsetMinutes: profile.sweetSpotOffsetMinutes,
+        configuredCap: profile.capLastNapMinutes,
+        bedtimeTarget: bedtimeTarget,
+        daySleepGoal: daySleepGoal
+      )
+      upcoming.append(contentsOf: projected.slots)
+      estimatedBedtime = projected.estimatedBedtime
     }
 
     return SleepWindowPrediction(
@@ -481,6 +485,79 @@ public enum SleepWindowEngine {
       baselineWakeWindowsMinutes: baseWindows,
       upcomingSlots: upcoming
     )
+  }
+
+  private static func projectRemainingSlots(
+    startingAtSlot startSlot: Int,
+    afterEndTime endTime: Date,
+    priorDaySleepMinutes: Int,
+    napCount: Int,
+    baseWindows: [Int],
+    offsetMinutes: Int,
+    configuredCap: Int?,
+    bedtimeTarget: Date,
+    daySleepGoal: ClosedRange<Int>
+  ) -> (slots: [UpcomingSleepSlot], estimatedBedtime: Date?) {
+    guard startSlot <= napCount else { return ([], nil) }
+    let finalWW = baseWindows.last ?? 165
+    var upcoming: [UpcomingSleepSlot] = []
+    var projectedDaySleepMinutes = priorDaySleepMinutes
+    var currentSlot = startSlot
+    var cursorEnd = endTime
+    var estimatedBedtime: Date?
+
+    while currentSlot <= napCount {
+      let nextWW = baseWindows[min(currentSlot, baseWindows.count - 1)] + offsetMinutes
+      let nextStart = cursorEnd.addingTimeInterval(TimeInterval(max(45, nextWW) * 60))
+
+      if currentSlot >= napCount {
+        upcoming.append(
+          UpcomingSleepSlot(
+            id: "bedtime",
+            label: "Bedtime",
+            kind: .night,
+            targetTime: nextStart,
+            suggestedCapMinutes: nil
+          )
+        )
+        estimatedBedtime = nextStart
+        break
+      }
+
+      let isLastNap = currentSlot == napCount - 1
+      let slotCap = isLastNap
+        ? dynamicLastNapCapMinutes(
+            configuredCap: configuredCap,
+            napStart: nextStart,
+            finalWakeWindowMinutes: finalWW,
+            bedtimeTarget: bedtimeTarget,
+            priorDaySleepMinutes: projectedDaySleepMinutes,
+            daySleepGoal: daySleepGoal
+          )
+        : nil
+
+      upcoming.append(
+        UpcomingSleepSlot(
+          id: "nap-\(currentSlot + 1)",
+          label: "Nap \(currentSlot + 1)",
+          kind: .nap,
+          targetTime: nextStart,
+          suggestedCapMinutes: slotCap
+        )
+      )
+
+      let expectedDuration: Int
+      if isLastNap {
+        expectedDuration = slotCap ?? 45
+      } else {
+        expectedDuration = currentSlot == 0 ? 75 : 65
+      }
+      projectedDaySleepMinutes += expectedDuration
+      cursorEnd = nextStart.addingTimeInterval(TimeInterval(expectedDuration * 60))
+      currentSlot += 1
+    }
+
+    return (upcoming, estimatedBedtime)
   }
 
   /// Dynamically caps the final nap so `napEnd + finalWW <= bedtimeTarget + 30m`, never below 25m.

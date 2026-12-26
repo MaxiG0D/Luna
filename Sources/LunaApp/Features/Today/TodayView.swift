@@ -1,10 +1,8 @@
 import LunaCore
-import LunaStorage
 import SwiftUI
 
 struct TodayView: View {
   let baby: BabyProfileData
-  let sessions: [SleepSessionData]
   let prediction: SleepWindowPrediction?
   let onStartSleep: (SleepKind) -> Void
   let onEndSleep: () -> Void
@@ -17,23 +15,34 @@ struct TodayView: View {
   @State private var editingSession: SleepSessionData?
   @State private var showNewEntrySheet = false
 
-  private let calendar = Calendar.current
+  private var isCompact: Bool {
+    #if os(macOS)
+    return forceCompactLayout
+    #else
+    return forceCompactLayout || horizontalSizeClass != .regular
+    #endif
+  }
 
   var body: some View {
     Group {
-      #if os(macOS)
-      if forceCompactLayout {
-        compactLayout
+      if isCompact {
+        ScrollView {
+          focusedContent
+            .padding(.horizontal, 16)
+            .padding(.vertical, 10)
+        }
       } else {
-        splitLayout
+        GeometryReader { geo in
+          ScrollView {
+            focusedContent
+              .padding(.horizontal, 24)
+              .padding(.vertical, 28)
+              .frame(maxWidth: 540)
+              .frame(maxWidth: .infinity)
+              .frame(minHeight: geo.size.height, alignment: .center)
+          }
+        }
       }
-      #else
-      if horizontalSizeClass == .regular && !forceCompactLayout {
-        splitLayout
-      } else {
-        compactLayout
-      }
-      #endif
     }
     .background(LunaColors.canvas.ignoresSafeArea())
     .navigationTitle("Today")
@@ -64,57 +73,20 @@ struct TodayView: View {
     }
   }
 
-  private var compactLayout: some View {
-    ScrollView {
-      VStack(alignment: .leading, spacing: 18) {
-        subtitleHeader
-        sleepWindowHero
-        todayLogSection
-        summaryFooter
+  private var focusedContent: some View {
+    let nextUpSlots: [UpcomingSleepSlot] = {
+      guard let prediction else { return [] }
+      return prediction.isActiveSleep ? prediction.upcomingSlots : Array(prediction.upcomingSlots.dropFirst())
+    }()
+
+    return VStack(alignment: .leading, spacing: isCompact ? 16 : 18) {
+      subtitleHeader
+      sleepWindowHero
+      if !nextUpSlots.isEmpty {
+        upNextSection(slots: nextUpSlots)
       }
-      .padding(.horizontal, 16)
-      .padding(.vertical, 10)
-    }
-  }
-
-  @ViewBuilder
-  private var splitLayout: some View {
-    if #available(iOS 27.1, macOS 27.1, *) {
-      ArrangementView {
-        ScrollView {
-          VStack(alignment: .leading, spacing: 18) {
-            subtitleHeader
-            sleepWindowHero
-            todayLogSection
-          }
-          .padding(20)
-        }
-      } secondary: {
-        ScrollView {
-          recentPatternColumn
-            .padding(20)
-        }
-      }
-      .arrangementViewStyle(.split)
-    } else {
-      HStack(alignment: .top, spacing: 0) {
-        ScrollView {
-          VStack(alignment: .leading, spacing: 18) {
-            subtitleHeader
-            sleepWindowHero
-            todayLogSection
-          }
-          .padding(20)
-        }
-        .frame(maxWidth: .infinity)
-
-        Divider().background(LunaColors.separator)
-
-        ScrollView {
-          recentPatternColumn
-            .padding(20)
-        }
-        .frame(maxWidth: .infinity)
+      if let prediction, !(prediction.isActiveSleep && prediction.kind == .night) {
+        dayPaceCard(prediction: prediction)
       }
     }
   }
@@ -126,9 +98,19 @@ struct TodayView: View {
         .foregroundStyle(LunaColors.inkSecondary)
       Spacer()
       if let prediction {
-        Text("\(prediction.targetNapCount) naps")
+        let status: String = {
+          if prediction.isActiveSleep && prediction.kind == .night {
+            return "Night sleep"
+          } else if prediction.isActiveSleep {
+            return "\(prediction.label) of \(prediction.targetNapCount)"
+          } else {
+            return "\(min(prediction.completedNapsToday, prediction.targetNapCount)) of \(prediction.targetNapCount) naps"
+          }
+        }()
+        Text(status)
           .font(.subheadline)
           .foregroundStyle(LunaColors.inkTertiary)
+          .monospacedDigit()
       }
     }
     .padding(.horizontal, 2)
@@ -148,7 +130,7 @@ struct TodayView: View {
           emptyHeroContent
         }
       }
-      .lunaCard(padding: 18)
+      .lunaCard(padding: isCompact ? 18 : 22)
     }
   }
 
@@ -160,15 +142,25 @@ struct TodayView: View {
           .foregroundStyle(LunaColors.warm)
         Spacer()
         if let wakeBy = prediction.recommendedWakeBy {
-          Text("Wake by \(SleepFormatting.compactTime(wakeBy))")
+          let remaining = Int(round(wakeBy.timeIntervalSince(now) / 60))
+          let wakeText: String = {
+            if remaining > 0 {
+              return "Wake by \(SleepFormatting.compactTime(wakeBy)) · \(SleepFormatting.duration(minutes: remaining)) left"
+            } else if remaining == 0 {
+              return "Wake now · \(SleepFormatting.compactTime(wakeBy))"
+            } else {
+              return "\(SleepFormatting.duration(minutes: abs(remaining))) past wake-by"
+            }
+          }()
+          Text(wakeText)
             .font(.caption.weight(.medium))
-            .foregroundStyle(LunaColors.inkSecondary)
+            .foregroundStyle(remaining < 0 ? LunaColors.warm : LunaColors.inkSecondary)
             .monospacedDigit()
         }
       }
 
       Text(SleepFormatting.elapsedClock(interval: session.duration(asOf: now)))
-        .font(.system(size: 42, weight: .bold))
+        .font(.system(size: isCompact ? 42 : 48, weight: .bold))
         .tracking(-1.2)
         .foregroundStyle(LunaColors.ink)
         .monospacedDigit()
@@ -247,7 +239,7 @@ struct TodayView: View {
       }
 
       Text(SleepFormatting.shortTime(prediction.windowCenter))
-        .font(.system(size: 40, weight: .bold))
+        .font(.system(size: isCompact ? 40 : 46, weight: .bold))
         .tracking(-1.2)
         .foregroundStyle(LunaColors.ink)
         .monospacedDigit()
@@ -339,102 +331,48 @@ struct TodayView: View {
     }
   }
 
-  private var todayLogSection: some View {
-    let loggedToday = sessionsForTodayDisplay()
-    let upcoming = prediction?.upcomingSlots ?? []
-
-    return VStack(alignment: .leading, spacing: 8) {
-      Text("Today")
+  private func upNextSection(slots: [UpcomingSleepSlot]) -> some View {
+    VStack(alignment: .leading, spacing: 8) {
+      Text("Up Next")
         .font(LunaType.sectionHeader)
         .foregroundStyle(LunaColors.inkSecondary)
         .padding(.horizontal, 4)
 
       VStack(spacing: 0) {
-        if loggedToday.isEmpty && upcoming.isEmpty {
-          Text("No sleep logged today yet.")
-            .font(LunaType.rowTime)
-            .foregroundStyle(LunaColors.inkTertiary)
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .padding(14)
-        } else {
-          ForEach(Array(loggedToday.enumerated()), id: \.element.id) { idx, item in
-            let session = item.session
-            Button {
-              editingSession = session
-            } label: {
-              HStack(spacing: 10) {
-                Circle()
-                  .fill(session.isActive ? LunaColors.warm : (session.kind == .night ? LunaColors.night : LunaColors.nap))
-                  .frame(width: 8, height: 8)
+        ForEach(Array(slots.enumerated()), id: \.element.id) { idx, slot in
+          HStack(spacing: 10) {
+            Circle()
+              .strokeBorder(
+                slot.kind == .night ? LunaColors.night : LunaColors.warm,
+                style: StrokeStyle(lineWidth: 1.5, dash: [2, 2])
+              )
+              .frame(width: 8, height: 8)
 
-                Text(item.title)
-                  .font(LunaType.rowTitle)
-                  .foregroundStyle(LunaColors.ink)
-
-                Spacer()
-
-                VStack(alignment: .trailing, spacing: 2) {
-                  if session.isActive {
-                    Text(item.timeRange)
-                      .font(LunaType.rowTime)
-                      .foregroundStyle(LunaColors.warm)
-                    Text(item.durationText)
-                      .font(LunaType.rowSub)
-                      .foregroundStyle(LunaColors.warm.opacity(0.85))
-                  } else {
-                    Text(item.timeRange)
-                      .font(LunaType.rowTime)
-                      .foregroundStyle(LunaColors.ink)
-                    Text(item.durationText)
-                      .font(LunaType.rowSub)
-                      .foregroundStyle(LunaColors.inkSecondary)
-                  }
-                }
-                .monospacedDigit()
-
-                Image(systemName: "chevron.right")
-                  .font(.caption2.weight(.semibold))
-                  .foregroundStyle(LunaColors.inkTertiary.opacity(0.6))
-              }
-              .padding(.horizontal, 14)
-              .padding(.vertical, 12)
-              .contentShape(Rectangle())
-            }
-            .buttonStyle(.plain)
-
-            if idx < loggedToday.count - 1 || !upcoming.isEmpty {
-              Divider()
-                .padding(.leading, 32)
-            }
-          }
-
-          ForEach(Array(upcoming.enumerated()), id: \.element.id) { idx, slot in
-            HStack(spacing: 10) {
-              Circle()
-                .strokeBorder(
-                  slot.kind == .night ? LunaColors.night : LunaColors.warm,
-                  style: StrokeStyle(lineWidth: 1.5, dash: [2, 2])
-                )
-                .frame(width: 8, height: 8)
-
+            VStack(alignment: .leading, spacing: 2) {
               Text(slot.label)
-                .font(LunaType.rowTime)
-                .foregroundStyle(LunaColors.inkSecondary)
-
-              Spacer()
-
-              Text("~\(SleepFormatting.compactTime(slot.targetTime))")
-                .font(LunaType.rowTime)
-                .foregroundStyle(LunaColors.inkTertiary)
-                .monospacedDigit()
+                .font(LunaType.rowTitle)
+                .foregroundStyle(LunaColors.ink)
+              if let cap = slot.suggestedCapMinutes {
+                Text("Cap \(SleepFormatting.duration(minutes: cap))")
+                  .font(LunaType.rowSub)
+                  .foregroundStyle(LunaColors.inkTertiary)
+                  .monospacedDigit()
+              }
             }
-            .padding(.horizontal, 14)
-            .padding(.vertical, 12)
 
-            if idx < upcoming.count - 1 {
-              Divider()
-                .padding(.leading, 32)
-            }
+            Spacer()
+
+            Text("~\(SleepFormatting.compactTime(slot.targetTime))")
+              .font(LunaType.rowTime.weight(.medium))
+              .foregroundStyle(LunaColors.inkSecondary)
+              .monospacedDigit()
+          }
+          .padding(.horizontal, 14)
+          .padding(.vertical, 12)
+
+          if idx < slots.count - 1 {
+            Divider()
+              .padding(.leading, 32)
           }
         }
       }
@@ -442,74 +380,86 @@ struct TodayView: View {
     }
   }
 
-  private var summaryFooter: some View {
-    let report = NightWakeAnalyzer.analyze(sessions: sessions, rangeDays: 2, endingAt: .now, calendar: calendar)
-    let latestNight = report.nights.last
-    let daySleep = prediction?.todayDaySleepMinutes ?? 0
+  private func dayPaceCard(prediction: SleepWindowPrediction) -> some View {
+    let minGoal = prediction.daySleepGoalMinutes.lowerBound
+    let maxGoal = max(1, prediction.daySleepGoalMinutes.upperBound)
+    let fillFraction = min(1.0, Double(prediction.todayDaySleepMinutes) / Double(maxGoal))
+    let minMarkerFraction = min(1.0, Double(minGoal) / Double(maxGoal))
+    let isActiveNap = prediction.isActiveSleep && prediction.kind == .nap
+    let napStatus: String = {
+      if isActiveNap {
+        return "\(prediction.label) active"
+      } else if prediction.completedNapsToday >= prediction.targetNapCount {
+        return "All naps done"
+      } else {
+        return "\(prediction.completedNapsToday) of \(prediction.targetNapCount) done"
+      }
+    }()
 
-    return HStack {
-      Text("Day sleep \(SleepFormatting.duration(minutes: daySleep))")
-      Spacer()
-      if let latestNight {
-        Text("Last night · \(latestNight.wakeCount) \(latestNight.wakeCount == 1 ? "wake" : "wakes")")
+    return VStack(alignment: .leading, spacing: 12) {
+      HStack(alignment: .firstTextBaseline) {
+        HStack(alignment: .firstTextBaseline, spacing: 6) {
+          Text("Day sleep")
+            .font(LunaType.statLabel)
+            .foregroundStyle(LunaColors.inkSecondary)
+          Text(SleepFormatting.duration(minutes: prediction.todayDaySleepMinutes))
+            .font(LunaType.cardTitle)
+            .foregroundStyle(LunaColors.ink)
+            .monospacedDigit()
+        }
+        Spacer()
+        Text("Goal \(SleepFormatting.duration(minutes: minGoal)) – \(SleepFormatting.duration(minutes: prediction.daySleepGoalMinutes.upperBound))")
+          .font(LunaType.rowSub)
+          .foregroundStyle(LunaColors.inkTertiary)
+          .monospacedDigit()
+      }
+
+      GeometryReader { geo in
+        let width = max(1, geo.size.width)
+        ZStack(alignment: .leading) {
+          Capsule()
+            .fill(LunaColors.separator.opacity(0.45))
+            .frame(height: 6)
+          Capsule()
+            .fill(LunaColors.nap)
+            .frame(width: width * fillFraction, height: 6)
+          Rectangle()
+            .fill(LunaColors.inkTertiary.opacity(0.55))
+            .frame(width: 2, height: 10)
+            .offset(x: max(0, min(width - 2, width * minMarkerFraction - 1)))
+        }
+        .frame(height: 10)
+      }
+      .frame(height: 10)
+
+      HStack(spacing: 8) {
+        Text("Naps")
+          .font(LunaType.rowSub)
+          .foregroundStyle(LunaColors.inkSecondary)
+        HStack(spacing: 6) {
+          ForEach(0..<prediction.targetNapCount, id: \.self) { idx in
+            let color: Color = {
+              if idx < prediction.completedNapsToday {
+                return LunaColors.nap
+              } else if isActiveNap && idx == prediction.completedNapsToday {
+                return LunaColors.warm
+              } else {
+                return LunaColors.separator.opacity(0.45)
+              }
+            }()
+            Capsule()
+              .fill(color)
+              .frame(width: 24, height: 6)
+          }
+        }
+        Spacer()
+        Text(napStatus)
+          .font(LunaType.rowSub)
+          .foregroundStyle(LunaColors.inkSecondary)
+          .monospacedDigit()
       }
     }
-    .font(LunaType.rowSub)
-    .foregroundStyle(LunaColors.inkSecondary)
-    .monospacedDigit()
-    .padding(.horizontal, 4)
-  }
-
-  private var recentPatternColumn: some View {
-    let days = DayTimelineBuilder.buildDays(
-      sessions: sessions,
-      days: 7,
-      endingAt: .now,
-      prediction: prediction,
-      calendar: calendar
-    )
-    let report = NightWakeAnalyzer.analyze(sessions: sessions, rangeDays: 7, endingAt: .now, calendar: calendar)
-
-    return VStack(alignment: .leading, spacing: 14) {
-      Text("Last 7 Days")
-        .font(.headline)
-        .foregroundStyle(LunaColors.ink)
-
-      SleepPatternChart(days: days, showDayTotals: true, height: 320)
-        .lunaCard(padding: 16)
-
-      HStack(spacing: 0) {
-        statCell(
-          title: "Longest stretch",
-          value: report.hasData ? SleepFormatting.duration(minutes: report.averageLongestStretchMinutes) : "—"
-        )
-        Divider().frame(height: 34)
-        statCell(
-          title: "Wakes / night",
-          value: report.hasData ? String(format: "%.1f", report.averageWakesPerNight) : "—"
-        )
-        Divider().frame(height: 34)
-        statCell(
-          title: "Last WW",
-          value: report.averageFinalWakeWindowMinutes.map { SleepFormatting.duration(minutes: $0) } ?? "—"
-        )
-      }
-      .lunaCard(padding: 12)
-    }
-  }
-
-  private func statCell(title: String, value: String) -> some View {
-    VStack(alignment: .leading, spacing: 3) {
-      Text(title)
-        .font(LunaType.statLabel)
-        .foregroundStyle(LunaColors.inkSecondary)
-      Text(value)
-        .font(LunaType.statValue)
-        .foregroundStyle(LunaColors.ink)
-        .monospacedDigit()
-    }
-    .frame(maxWidth: .infinity, alignment: .leading)
-    .padding(.horizontal, 8)
+    .lunaCard(padding: 16)
   }
 
   private func nudgeActiveStart(session: SleepSessionData, deltaMinutes: Int, now: Date) {
@@ -517,54 +467,5 @@ struct TodayView: View {
     let proposed = session.startDate.addingTimeInterval(TimeInterval(deltaMinutes * 60))
     updated.startDate = min(now, proposed)
     onSaveSession(updated)
-  }
-
-  private struct TodayRowItem: Identifiable {
-    let id: UUID
-    let title: String
-    let timeRange: String
-    let durationText: String
-    let session: SleepSessionData
-  }
-
-  private func sessionsForTodayDisplay() -> [TodayRowItem] {
-    let dayStart = calendar.startOfDay(for: .now)
-    let eveningCutoff = calendar.date(byAdding: .hour, value: -7, to: dayStart) ?? dayStart
-
-    let filtered = sessions
-      .filter { session in
-        let effectiveEnd = session.endDate ?? .now
-        return effectiveEnd >= dayStart && session.startDate >= eveningCutoff
-      }
-      .sorted { $0.startDate < $1.startDate }
-
-    var napCounter = 0
-    return filtered.map { session in
-      let title: String
-      if session.kind == .night {
-        title = "Night"
-      } else {
-        napCounter += 1
-        title = "Nap \(napCounter)"
-      }
-
-      let startText = SleepFormatting.compactTime(session.startDate)
-      let timeRange: String
-      let durationText: String
-      if let end = session.endDate {
-        timeRange = "\(startText) – \(SleepFormatting.compactTime(end))"
-        durationText = SleepFormatting.duration(interval: end.timeIntervalSince(session.startDate))
-      } else {
-        timeRange = "\(startText) – Now"
-        durationText = SleepFormatting.duration(interval: session.duration(asOf: .now))
-      }
-      return TodayRowItem(
-        id: session.id,
-        title: title,
-        timeRange: timeRange,
-        durationText: durationText,
-        session: session
-      )
-    }
   }
 }

@@ -14,7 +14,7 @@
 </p>
 
 <p align="center">
-  <img alt="Luna Today view on macOS showing next DreamWindow countdown and last 7 days" src="docs/images/hero-light.png">
+  <img alt="Luna Today view on macOS showing next DreamWindow countdown, upcoming schedule, and daytime sleep pace" src="docs/images/hero-light.png">
 </p>
 
 <p align="center">

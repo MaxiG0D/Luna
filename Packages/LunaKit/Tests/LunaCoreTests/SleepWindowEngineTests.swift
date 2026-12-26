@@ -154,4 +154,46 @@ struct SleepWindowEngineTests {
     #expect(pred?.recommendedNapCapMinutes == 35)
     #expect(pred?.recommendedWakeBy == date(2026, 12, 26, 17, 15))
   }
+
+  @Test("Active Nap 2 projects Nap 3 with cap and Bedtime")
+  func activeNap2ProjectsRemainingSlots() {
+    let profile = fiveMonthProfile()
+    let sessions = [
+      SleepSessionData(babyID: profile.id, startDate: date(2026, 12, 25, 19, 30), endDate: date(2026, 12, 26, 7, 0), kind: .night),
+      SleepSessionData(babyID: profile.id, startDate: date(2026, 12, 26, 9, 0), endDate: date(2026, 12, 26, 10, 15), kind: .nap),
+      SleepSessionData(babyID: profile.id, startDate: date(2026, 12, 26, 12, 30), endDate: nil, kind: .nap),
+    ]
+    let pred = SleepWindowEngine.predict(for: profile, sessions: sessions, now: date(2026, 12, 26, 12, 50), calendar: cal)
+    #expect(pred?.isActiveSleep == true)
+    #expect(pred?.label == "Nap 2")
+    #expect(pred?.upcomingSlots.map(\.label) == ["Nap 3", "Bedtime"])
+    #expect(pred?.upcomingSlots.first?.suggestedCapMinutes != nil)
+    #expect(pred?.estimatedBedtime != nil)
+    #expect(pred?.estimatedBedtime == pred?.upcomingSlots.last?.targetTime)
+  }
+
+  @Test("Active Nap 3 projects Bedtime after wake-by; active Night has no upcoming slots")
+  func activeNap3AndNightProjections() {
+    let profile = fiveMonthProfile()
+    let nap3Sessions = [
+      SleepSessionData(babyID: profile.id, startDate: date(2026, 12, 25, 19, 30), endDate: date(2026, 12, 26, 7, 0), kind: .night),
+      SleepSessionData(babyID: profile.id, startDate: date(2026, 12, 26, 9, 0), endDate: date(2026, 12, 26, 10, 15), kind: .nap),
+      SleepSessionData(babyID: profile.id, startDate: date(2026, 12, 26, 12, 30), endDate: date(2026, 12, 26, 13, 45), kind: .nap),
+      SleepSessionData(babyID: profile.id, startDate: date(2026, 12, 26, 16, 15), endDate: nil, kind: .nap),
+    ]
+    let nap3Pred = SleepWindowEngine.predict(for: profile, sessions: nap3Sessions, now: date(2026, 12, 26, 16, 30), calendar: cal)
+    // Wake by = 17:00, final WW = 165m -> Bedtime at 19:45
+    #expect(nap3Pred?.recommendedWakeBy == date(2026, 12, 26, 17, 0))
+    #expect(nap3Pred?.upcomingSlots.map(\.label) == ["Bedtime"])
+    #expect(nap3Pred?.estimatedBedtime == date(2026, 12, 26, 19, 45))
+
+    let nightSessions = [
+      SleepSessionData(babyID: profile.id, startDate: date(2026, 12, 26, 19, 35), endDate: nil, kind: .night),
+    ]
+    let nightPred = SleepWindowEngine.predict(for: profile, sessions: nightSessions, now: date(2026, 12, 26, 20, 0), calendar: cal)
+    #expect(nightPred?.isActiveSleep == true)
+    #expect(nightPred?.kind == .night)
+    #expect(nightPred?.upcomingSlots.isEmpty == true)
+    #expect(nightPred?.estimatedBedtime == nil)
+  }
 }

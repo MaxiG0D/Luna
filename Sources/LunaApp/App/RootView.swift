@@ -97,7 +97,6 @@ struct RootView: View {
         NavigationStack {
           TodayView(
             baby: baby,
-            sessions: sessions,
             prediction: prediction,
             onStartSleep: { kind in
               _ = try? SleepRepository.startSleep(babyID: baby.id, kind: kind, in: syncController.database)
