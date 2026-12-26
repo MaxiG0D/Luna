@@ -48,6 +48,7 @@ struct DaysView: View {
         }
       }
       .padding(16)
+      .padding(.bottom, 76)
       .frame(maxWidth: 920)
       .frame(maxWidth: .infinity)
     }
@@ -143,6 +144,10 @@ struct DaysView: View {
                   }
                 }
                 .monospacedDigit()
+
+                Image(systemName: "chevron.right")
+                  .font(.caption2.weight(.semibold))
+                  .foregroundStyle(LunaColors.inkTertiary.opacity(0.6))
               }
               .padding(.horizontal, 14)
               .padding(.vertical, 11)

@@ -35,6 +35,7 @@
 		6E039BBFFCBE19CBB220C5DC /* LunaWidgetsBundle.swift in Sources */ = {isa = PBXBuildFile; fileRef = 16EE50FA94B5FE81252B9576 /* LunaWidgetsBundle.swift */; };
 		721A5AC4E41AB287A8ADA53B /* WakeWindowBar.swift in Sources */ = {isa = PBXBuildFile; fileRef = F9AF235AEF7AF8010962EC3B /* WakeWindowBar.swift */; };
 		77B100E2E73DBC48B901FD0D /* SleepPatternChart.swift in Sources */ = {isa = PBXBuildFile; fileRef = B2254BEB998AD34D7C7B9D5D /* SleepPatternChart.swift */; };
+		7BBACA93D1214036CF9B7826 /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = 249C3F17E5407FCBA0606F7B /* Assets.xcassets */; };
 		8276E9F94FA2CDF2882D42B9 /* SleepIntents.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9D64CE4994F5B99164D50F87 /* SleepIntents.swift */; };
 		828796D9E5C5E3AC705197DF /* SweetSpotNotificationScheduler.swift in Sources */ = {isa = PBXBuildFile; fileRef = B35F639D6609821AF531DCE1 /* SweetSpotNotificationScheduler.swift */; };
 		83368AD6EA2B24C4D8F9BE07 /* SessionEditorSheet.swift in Sources */ = {isa = PBXBuildFile; fileRef = CED2A83BBD7EF10EDC0A9C38 /* SessionEditorSheet.swift */; };
@@ -128,6 +129,7 @@
 		03D2FD9C273F3D916C29277A /* LunaKit */ = {isa = PBXFileReference; lastKnownFileType = folder; name = LunaKit; path = Packages/LunaKit; sourceTree = SOURCE_ROOT; };
 		16EE50FA94B5FE81252B9576 /* LunaWidgetsBundle.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LunaWidgetsBundle.swift; sourceTree = "<group>"; };
 		1F20233BBAB0CB07FC9545E0 /* TodayView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TodayView.swift; sourceTree = "<group>"; };
+		249C3F17E5407FCBA0606F7B /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
 		27A68064F8C8C51D9C20D568 /* LunaWatchWidgetsBundle.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LunaWatchWidgetsBundle.swift; sourceTree = "<group>"; };
 		37F331DD13B2D0165F6465B1 /* SleepLiveActivity.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SleepLiveActivity.swift; sourceTree = "<group>"; };
 		3E52CFEBA15937725616C2E4 /* OnboardingView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = OnboardingView.swift; sourceTree = "<group>"; };
@@ -234,6 +236,7 @@
 				EC6391D262E99D3A9161C4F5 /* iOS */,
 				1708024B74AC178D2D69E17B /* macOS */,
 				57CB3C582559E8E25EDFEAFD /* watchOS */,
+				B3D908DFD1E79FE3BBB0F565 /* Widgets */,
 			);
 			path = Resources;
 			sourceTree = "<group>";
@@ -307,6 +310,14 @@
 				1F20233BBAB0CB07FC9545E0 /* TodayView.swift */,
 			);
 			path = Today;
+			sourceTree = "<group>";
+		};
+		B3D908DFD1E79FE3BBB0F565 /* Widgets */ = {
+			isa = PBXGroup;
+			children = (
+				249C3F17E5407FCBA0606F7B /* Assets.xcassets */,
+			);
+			path = Widgets;
 			sourceTree = "<group>";
 		};
 		BCE224A24DD6FDE472019650 = {
@@ -509,6 +520,7 @@
 			buildConfigurationList = 81E1B1FDAB3D46EC602BBCB0 /* Build configuration list for PBXNativeTarget "LunaWidgets" */;
 			buildPhases = (
 				88FBF709E63CBE44288522E9 /* Sources */,
+				0922C510203935E68E44BAC0 /* Resources */,
 				497C785CE31D6B937BE0FE56 /* Frameworks */,
 			);
 			buildRules = (
@@ -582,6 +594,14 @@
 /* End PBXProject section */
 
 /* Begin PBXResourcesBuildPhase section */
+		0922C510203935E68E44BAC0 /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				7BBACA93D1214036CF9B7826 /* Assets.xcassets in Resources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 		4E8410A1CC3B439648F991C2 /* Resources */ = {
 			isa = PBXResourcesBuildPhase;
 			buildActionMask = 2147483647;

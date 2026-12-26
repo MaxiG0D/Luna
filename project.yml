@@ -107,6 +107,7 @@ targets:
     sources:
       - path: Sources/LunaWidgets
       - path: Sources/LunaIntents
+      - path: Resources/Widgets/Assets.xcassets
     settings:
       base:
         PRODUCT_NAME: LunaWidgets

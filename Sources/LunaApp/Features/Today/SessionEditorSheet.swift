@@ -52,17 +52,61 @@ struct SessionEditorSheet: View {
           }
           .pickerStyle(.segmented)
 
-          DatePicker("Started", selection: $startDate)
+          if isOngoing {
+            DatePicker("Started", selection: $startDate, in: ...Date.now)
+          } else {
+            DatePicker("Started", selection: $startDate)
+          }
+
+          nudgeRow(includeNow: false) { delta in
+            let proposed = startDate.addingTimeInterval(TimeInterval(delta * 60))
+            if isOngoing {
+              startDate = min(Date.now, proposed)
+            } else {
+              startDate = proposed
+            }
+          }
 
           Toggle("Still sleeping", isOn: $isOngoing)
 
-          if !isOngoing {
+          if isOngoing {
+            TimelineView(.periodic(from: .now, by: 15)) { ctx in
+              LabeledContent("Elapsed") {
+                Text(SleepFormatting.duration(interval: max(0, ctx.date.timeIntervalSince(startDate))))
+                  .monospacedDigit()
+                  .foregroundStyle(LunaColors.warm)
+              }
+            }
+          } else {
             DatePicker("Woke up", selection: $endDate, in: startDate...)
+
+            nudgeRow(includeNow: true) { delta in
+              let minEnd = startDate.addingTimeInterval(60)
+              if delta == 0 {
+                endDate = max(minEnd, Date.now)
+              } else {
+                endDate = max(minEnd, endDate.addingTimeInterval(TimeInterval(delta * 60)))
+              }
+            }
+
             LabeledContent("Duration") {
               Text(SleepFormatting.duration(interval: max(0, endDate.timeIntervalSince(startDate))))
                 .monospacedDigit()
                 .foregroundStyle(LunaColors.inkSecondary)
             }
+          }
+        }
+        .onChange(of: startDate) { oldStart, newStart in
+          if !isOngoing && endDate <= newStart {
+            let previousDuration = max(60, endDate.timeIntervalSince(oldStart))
+            endDate = newStart.addingTimeInterval(previousDuration)
+          }
+        }
+        .onChange(of: isOngoing) { _, nowOngoing in
+          if !nowOngoing {
+            endDate = max(startDate.addingTimeInterval(60), Date.now)
+          } else if startDate > Date.now {
+            startDate = Date.now
           }
         }
 
@@ -146,7 +190,37 @@ struct SessionEditorSheet: View {
       }
     }
     #if os(macOS)
-    .frame(minWidth: 420, minHeight: 480)
+    .frame(minWidth: 420, minHeight: 520)
     #endif
+  }
+
+  private func nudgeRow(includeNow: Bool, onAdjust: @escaping (Int) -> Void) -> some View {
+    HStack(spacing: 6) {
+      ForEach([-15, -5, 5, 15], id: \.self) { delta in
+        Button(delta > 0 ? "+\(delta)m" : "\(delta)m") {
+          onAdjust(delta)
+        }
+        .font(.caption2.weight(.semibold))
+        .monospacedDigit()
+        .foregroundStyle(LunaColors.inkSecondary)
+        .padding(.horizontal, 9)
+        .padding(.vertical, 5)
+        .background(Capsule().fill(LunaColors.surfaceSubtle))
+        .buttonStyle(.plain)
+      }
+      if includeNow {
+        Spacer(minLength: 4)
+        Button("Now") {
+          onAdjust(0)
+        }
+        .font(.caption2.weight(.semibold))
+        .foregroundStyle(LunaColors.warm)
+        .padding(.horizontal, 10)
+        .padding(.vertical, 5)
+        .background(Capsule().fill(LunaColors.warm.opacity(0.14)))
+        .buttonStyle(.plain)
+      }
+    }
+    .padding(.vertical, 2)
   }
 }

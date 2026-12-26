@@ -168,10 +168,22 @@ struct TodayView: View {
         .foregroundStyle(LunaColors.ink)
         .monospacedDigit()
 
-      Text("Started \(SleepFormatting.shortTime(session.startDate))")
-        .font(.subheadline)
+      Button {
+        editingSession = session
+      } label: {
+        HStack(spacing: 5) {
+          Text("Started \(SleepFormatting.compactTime(session.startDate))")
+          Image(systemName: "pencil")
+            .font(.caption2.weight(.semibold))
+        }
+        .font(.subheadline.weight(.medium))
         .foregroundStyle(LunaColors.inkSecondary)
-        .monospacedDigit()
+        .padding(.horizontal, 10)
+        .padding(.vertical, 5)
+        .background(Capsule().fill(LunaColors.surfaceSubtle))
+      }
+      .buttonStyle(.plain)
+      .monospacedDigit()
 
       Button {
         onEndSleep()
@@ -185,6 +197,25 @@ struct TodayView: View {
       }
       .buttonStyle(.plain)
       .padding(.top, 2)
+
+      HStack(spacing: 12) {
+        Button("-10m") { nudgeActiveStart(session: session, deltaMinutes: -10, now: now) }
+        Button("-5m") { nudgeActiveStart(session: session, deltaMinutes: -5, now: now) }
+        Button("+5m") { nudgeActiveStart(session: session, deltaMinutes: 5, now: now) }
+          .opacity(now.timeIntervalSince(session.startDate) < 60 ? 0.35 : 1)
+          .disabled(now.timeIntervalSince(session.startDate) < 60)
+        Spacer()
+        Button {
+          editingSession = session
+        } label: {
+          Label("Edit times", systemImage: "pencil")
+            .foregroundStyle(LunaColors.warm)
+        }
+      }
+      .font(.caption.weight(.medium))
+      .foregroundStyle(LunaColors.inkSecondary)
+      .buttonStyle(.plain)
+      .monospacedDigit()
     }
   }
 
@@ -362,6 +393,10 @@ struct TodayView: View {
                   }
                 }
                 .monospacedDigit()
+
+                Image(systemName: "chevron.right")
+                  .font(.caption2.weight(.semibold))
+                  .foregroundStyle(LunaColors.inkTertiary.opacity(0.6))
               }
               .padding(.horizontal, 14)
               .padding(.vertical, 11)
@@ -477,6 +512,13 @@ struct TodayView: View {
     }
     .frame(maxWidth: .infinity, alignment: .leading)
     .padding(.horizontal, 8)
+  }
+
+  private func nudgeActiveStart(session: SleepSessionData, deltaMinutes: Int, now: Date) {
+    var updated = session
+    let proposed = session.startDate.addingTimeInterval(TimeInterval(deltaMinutes * 60))
+    updated.startDate = min(now, proposed)
+    onSaveSession(updated)
   }
 
   private struct TodayRowItem: Identifiable {

@@ -48,6 +48,7 @@ struct NightInsightsView: View {
         }
       }
       .padding(16)
+      .padding(.bottom, 76)
       .frame(maxWidth: 960)
       .frame(maxWidth: .infinity)
     }
@@ -131,9 +132,7 @@ struct NightInsightsView: View {
       guard !nights.isEmpty else { return [] }
       let step = max(1, Int(ceil(Double(nights.count) / 5.0)))
       let indices = stride(from: nights.count - 1, through: 0, by: -step).reversed()
-      return indices.compactMap { idx in
-        calendar.date(byAdding: .hour, value: 12, to: nights[idx].date) ?? nights[idx].date
-      }
+      return indices.map { nights[$0].date }
     }()
 
     return VStack(alignment: .leading, spacing: 10) {
@@ -348,7 +347,7 @@ private struct OptionalNightXScale: ViewModifier {
 
   func body(content: Content) -> some View {
     if let domain {
-      content.chartXScale(domain: domain, range: .plotDimension(startPadding: 10, endPadding: 14))
+      content.chartXScale(domain: domain, range: .plotDimension(startPadding: 8, endPadding: 24))
     } else {
       content
     }

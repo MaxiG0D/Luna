@@ -1,4 +1,3 @@
-import Charts
 import LunaCore
 import SwiftUI
 
@@ -10,153 +9,262 @@ struct SleepPatternChart: View {
   var height: CGFloat = 290
 
   private let calendar = Calendar.current
+  private let axisWidth: CGFloat = 38
+  private let axisHours = [0, 3, 6, 9, 12, 15, 18, 21, 24]
 
   var body: some View {
     let nowHour: Double = {
       let comps = calendar.dateComponents([.hour, .minute], from: .now)
       return Double(comps.hour ?? 0) + Double(comps.minute ?? 0) / 60.0
     }()
-
-    let xDomain: ClosedRange<Date>? = {
-      guard let first = days.first?.date,
-            let last = days.last?.date,
-            let end = calendar.date(byAdding: .day, value: 1, to: last),
-            first < end
-      else { return nil }
-      return first...end
-    }()
-    let xTickDates = tickDates()
     let use24h = SleepFormatting.uses24HourClock()
+    let columnSpacing: CGFloat = days.count > 14 ? 2 : 5
+    let cornerRadius: CGFloat = days.count > 14 ? 2.5 : 4
+    let activeDay = days.first(where: { selectedDate != nil && calendar.isDate($0.date, inSameDayAs: selectedDate!) }) ?? days.last
 
     VStack(alignment: .leading, spacing: 10) {
-      Chart {
-        ForEach(days) { day in
-          ForEach(day.segments) { seg in
-            let yStart = invertedHour(seg.endHour)
-            let yEnd = invertedHour(seg.startHour)
-            if yEnd > yStart {
-              if seg.isPredicted {
-                BarMark(
-                  x: .value("Day", day.date, unit: .day),
-                  yStart: .value("Start", yStart),
-                  yEnd: .value("End", yEnd),
-                  width: .ratio(days.count > 14 ? 0.72 : 0.58)
-                )
-                .clipShape(RoundedRectangle(cornerRadius: 4, style: .continuous))
-                .foregroundStyle(seg.kind == .night ? LunaColors.night.opacity(0.18) : LunaColors.warm.opacity(0.18))
-              } else {
-                BarMark(
-                  x: .value("Day", day.date, unit: .day),
-                  yStart: .value("Start", yStart),
-                  yEnd: .value("End", yEnd),
-                  width: .ratio(days.count > 14 ? 0.72 : 0.58)
-                )
-                .clipShape(RoundedRectangle(cornerRadius: 4, style: .continuous))
-                .foregroundStyle(color(for: seg))
-                .opacity(opacity(for: day))
+      dayHeaderStrip(activeDay: activeDay, columnSpacing: columnSpacing)
+
+      HStack(alignment: .top, spacing: 6) {
+        // Leading time gutter
+        GeometryReader { _ in
+          ZStack(alignment: .topTrailing) {
+            ForEach(axisHours, id: \.self) { hour in
+              let isMajor = hour.isMultiple(of: 6)
+              let y = (CGFloat(hour) / 24.0) * height
+              Text(axisHourLabel(hour, use24Hour: use24h))
+                .font(.caption2)
+                .foregroundStyle(isMajor ? LunaColors.inkSecondary : LunaColors.inkTertiary.opacity(0.65))
+                .monospacedDigit()
+                .position(x: axisWidth / 2, y: clampedLabelY(y, totalHeight: height))
+            }
+          }
+        }
+        .frame(width: axisWidth, height: height)
+
+        // Schedule grid + sleep columns
+        GeometryReader { geo in
+          let plotWidth = geo.size.width
+          let plotHeight = geo.size.height
+
+          ZStack(alignment: .topLeading) {
+            // Horizontal 3-hour hairlines
+            ForEach(axisHours, id: \.self) { hour in
+              let isMajor = hour.isMultiple(of: 6)
+              let y = (CGFloat(hour) / 24.0) * plotHeight
+              Rectangle()
+                .fill(LunaColors.separator.opacity(isMajor ? 0.55 : 0.28))
+                .frame(height: isMajor ? 0.75 : 0.5)
+                .offset(y: y)
+            }
+
+            // Day lanes and blocks
+            HStack(alignment: .top, spacing: columnSpacing) {
+              ForEach(Array(days.enumerated()), id: \.element.id) { idx, day in
+                let isSelected = isSelectedDay(day)
+                let showAlternate = !isSelected && idx.isMultiple(of: 2)
+
+                ZStack(alignment: .top) {
+                  RoundedRectangle(cornerRadius: days.count > 14 ? 3 : 6, style: .continuous)
+                    .fill(
+                      isSelected
+                        ? LunaColors.warm.opacity(0.09)
+                        : (showAlternate ? LunaColors.surfaceSubtle.opacity(0.45) : .clear)
+                    )
+                    .overlay {
+                      if isSelected {
+                        RoundedRectangle(cornerRadius: days.count > 14 ? 3 : 6, style: .continuous)
+                          .stroke(LunaColors.warm.opacity(0.28), lineWidth: 1)
+                      }
+                    }
+
+                  GeometryReader { colGeo in
+                    let colWidth = colGeo.size.width
+                    let blockInset: CGFloat = days.count > 14 ? 0.5 : 2
+                    let blockWidth = max(1, colWidth - blockInset * 2)
+
+                    ForEach(day.segments) { seg in
+                      let rawY = (CGFloat(seg.startHour) / 24.0) * plotHeight
+                      let rawH = (CGFloat(seg.endHour - seg.startHour) / 24.0) * plotHeight
+                      let blockH = max(3, rawH)
+                      let blockY = min(rawY, max(0, plotHeight - blockH))
+
+                      if seg.isPredicted {
+                        RoundedRectangle(cornerRadius: cornerRadius, style: .continuous)
+                          .fill(seg.kind == .night ? LunaColors.night.opacity(0.18) : LunaColors.warm.opacity(0.20))
+                          .overlay {
+                            RoundedRectangle(cornerRadius: cornerRadius, style: .continuous)
+                              .strokeBorder(
+                                seg.kind == .night ? LunaColors.night.opacity(0.5) : LunaColors.warm.opacity(0.6),
+                                style: StrokeStyle(lineWidth: 1, dash: [2.5, 2])
+                              )
+                          }
+                          .frame(width: blockWidth, height: blockH)
+                          .offset(x: blockInset, y: blockY)
+                      } else {
+                        RoundedRectangle(cornerRadius: cornerRadius, style: .continuous)
+                          .fill(color(for: seg))
+                          .opacity(selectedDate == nil || isSelected ? 1.0 : 0.86)
+                          .frame(width: blockWidth, height: blockH)
+                          .offset(x: blockInset, y: blockY)
+                      }
+                    }
+
+                    if day.isToday {
+                      Circle()
+                        .fill(LunaColors.warm)
+                        .frame(width: 5, height: 5)
+                        .position(x: 2.5, y: (CGFloat(nowHour) / 24.0) * plotHeight)
+                    }
+                  }
+                }
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
               }
             }
-          }
 
-          ForEach(day.wakeNotches) { notch in
-            PointMark(
-              x: .value("Day", day.date, unit: .day),
-              y: .value("Wake", invertedHour(notch.hour))
-            )
-            .symbol {
-              Capsule()
-                .fill(LunaColors.wake)
-                .frame(width: days.count > 14 ? 6 : 12, height: 3.5)
+            // "Now" horizontal line
+            if days.contains(where: \.isToday) {
+              Rectangle()
+                .fill(LunaColors.warm.opacity(0.7))
+                .frame(width: plotWidth, height: 1)
+                .offset(y: (CGFloat(nowHour) / 24.0) * plotHeight)
             }
           }
+          .contentShape(Rectangle())
+          .gesture(
+            DragGesture(minimumDistance: 0)
+              .onEnded { value in
+                selectDay(atX: value.location.x, inWidth: plotWidth, columnSpacing: columnSpacing)
+              }
+              .onChanged { value in
+                if onSelectDay != nil {
+                  selectDay(atX: value.location.x, inWidth: plotWidth, columnSpacing: columnSpacing)
+                }
+              }
+          )
         }
+        .frame(height: height)
+      }
 
-        if days.contains(where: \.isToday) {
-          RuleMark(y: .value("Now", invertedHour(nowHour)))
-            .lineStyle(StrokeStyle(lineWidth: 1))
-            .foregroundStyle(LunaColors.warm.opacity(0.65))
+      HStack(spacing: 12) {
+        legendSwatch(color: LunaColors.night, label: "Night")
+        legendSwatch(color: LunaColors.nap, label: "Nap")
+        HStack(spacing: 5) {
+          Rectangle()
+            .fill(LunaColors.warm)
+            .frame(width: 10, height: 2)
+          Text("Now")
+            .font(.caption2)
+            .foregroundStyle(LunaColors.inkSecondary)
+        }
+        Spacer(minLength: 8)
+        if showDayTotals, let activeDay {
+          Text(summaryText(for: activeDay))
+            .font(.caption2)
+            .foregroundStyle(LunaColors.inkSecondary)
+            .monospacedDigit()
+            .lineLimit(1)
+            .minimumScaleFactor(0.8)
         }
       }
-      .chartYScale(domain: 0.0...24.0)
-      .modifier(OptionalDateXScale(domain: xDomain))
-      .chartYAxis {
-        AxisMarks(position: .leading, values: [0, 6, 12, 18, 24]) { value in
-          AxisGridLine()
-            .foregroundStyle(LunaColors.separator.opacity(0.55))
-          AxisValueLabel {
-            if let plotted = value.as(Int.self) {
-              Text(axisHourLabel(24 - plotted, use24Hour: use24h))
-                .font(.caption2)
-                .foregroundStyle(LunaColors.inkTertiary)
+    }
+  }
+
+  @ViewBuilder
+  private func dayHeaderStrip(activeDay: DayTimeline?, columnSpacing: CGFloat) -> some View {
+    if days.count <= 7 {
+      HStack(spacing: columnSpacing) {
+        ForEach(days) { day in
+          let isSelected = isSelectedDay(day)
+          Button {
+            onSelectDay?(day.date)
+          } label: {
+            VStack(spacing: 1) {
+              Text(day.date.formatted(.dateTime.weekday(.abbreviated)))
+                .font(.system(size: 10, weight: .medium))
+                .foregroundStyle(isSelected ? .white.opacity(0.92) : (day.isToday ? LunaColors.ink : LunaColors.inkSecondary))
+              Text(day.date.formatted(.dateTime.day()))
+                .font(.caption.weight(isSelected || day.isToday ? .bold : .semibold))
+                .foregroundStyle(isSelected ? .white : (day.isToday ? LunaColors.ink : LunaColors.inkSecondary))
                 .monospacedDigit()
+              Circle()
+                .fill(!isSelected && day.isToday ? LunaColors.warm : .clear)
+                .frame(width: 4, height: 4)
             }
+            .frame(maxWidth: .infinity)
+            .padding(.vertical, 4)
+            .background(
+              RoundedRectangle(cornerRadius: 8, style: .continuous)
+                .fill(isSelected ? LunaColors.warm : .clear)
+            )
+            .contentShape(Rectangle())
           }
+          .buttonStyle(.plain)
+          .disabled(onSelectDay == nil)
         }
       }
-      .chartXAxis {
-        AxisMarks(values: xTickDates) { value in
-          AxisValueLabel(anchor: .top, collisionResolution: .greedy) {
-            if let date = value.as(Date.self) {
-              let isToday = calendar.isDateInToday(date)
-              Text(dayAxisLabel(date))
+      .padding(.leading, axisWidth + 6)
+    } else {
+      let labelIndices = multiDayTickIndices()
+      VStack(alignment: .trailing, spacing: 6) {
+        if let activeDay {
+          HStack {
+            Spacer()
+            Text(activeDay.date.formatted(.dateTime.weekday(.abbreviated).month(.abbreviated).day()))
+              .font(.caption2.weight(.semibold))
+              .foregroundStyle(LunaColors.warm)
+              .padding(.horizontal, 8)
+              .padding(.vertical, 3)
+              .background(Capsule().fill(LunaColors.warm.opacity(0.12)))
+          }
+        }
+
+        GeometryReader { geo in
+          let totalW = geo.size.width
+          let count = max(1, days.count)
+          let colW = (totalW - columnSpacing * CGFloat(count - 1)) / CGFloat(count)
+
+          ZStack(alignment: .leading) {
+            ForEach(labelIndices, id: \.self) { idx in
+              let x = CGFloat(idx) * (colW + columnSpacing) + colW / 2
+              let isToday = days[idx].isToday
+              let clampedX = min(max(x, 20), max(20, totalW - 20))
+              Text(days[idx].date.formatted(.dateTime.month(.abbreviated).day()))
                 .font(.caption2.weight(isToday ? .bold : .medium))
                 .foregroundStyle(isToday ? LunaColors.ink : LunaColors.inkSecondary)
                 .lineLimit(1)
                 .fixedSize()
+                .position(x: clampedX, y: 7)
             }
           }
         }
-      }
-      .chartOverlay { proxy in
-        if let onSelectDay {
-          GeometryReader { geo in
-            Rectangle()
-              .fill(.clear)
-              .contentShape(Rectangle())
-              .onTapGesture { location in
-                guard let plotFrame = proxy.plotFrame else { return }
-                let x = location.x - geo[plotFrame].origin.x
-                if let tappedDate: Date = proxy.value(atX: x),
-                   let match = days.first(where: { calendar.isDate($0.date, inSameDayAs: tappedDate) }) {
-                  onSelectDay(match.date)
-                }
-              }
-          }
-        }
-      }
-      .frame(height: height)
-
-      HStack(spacing: 14) {
-        legendItem(color: LunaColors.night, label: "Night")
-        legendItem(color: LunaColors.nap, label: "Nap")
-        legendItem(color: LunaColors.wake, label: "Wake")
-        Spacer()
-        if showDayTotals, let latest = days.last {
-          Text("Today \(SleepFormatting.duration(minutes: latest.totalNapMinutes)) day")
-            .font(.caption2)
-            .foregroundStyle(LunaColors.inkSecondary)
-            .monospacedDigit()
-        }
+        .frame(height: 14)
+        .padding(.leading, axisWidth + 6)
       }
     }
   }
 
-  private func invertedHour(_ hour: Double) -> Double {
-    max(0, min(24, 24.0 - hour))
-  }
-
-  private func tickDates() -> [Date] {
+  private func multiDayTickIndices() -> [Int] {
     guard !days.isEmpty else { return [] }
-    let selectedIndices: [Int]
-    if days.count <= 7 {
-      selectedIndices = Array(days.indices)
-    } else {
-      let step = max(1, Int(ceil(Double(days.count) / 5.0)))
-      selectedIndices = stride(from: days.count - 1, through: 0, by: -step).reversed()
-    }
-    return selectedIndices.compactMap { idx in
-      calendar.date(byAdding: .hour, value: 12, to: days[idx].date) ?? days[idx].date
-    }
+    let step = max(1, Int(ceil(Double(days.count) / 5.0)))
+    return stride(from: days.count - 1, through: 0, by: -step).reversed()
+  }
+
+  private func selectDay(atX x: CGFloat, inWidth width: CGFloat, columnSpacing: CGFloat) {
+    guard let onSelectDay, !days.isEmpty, width > 0 else { return }
+    let step = (width + columnSpacing) / CGFloat(days.count)
+    let rawIdx = Int(floor(x / max(1, step)))
+    let idx = max(0, min(days.count - 1, rawIdx))
+    onSelectDay(days[idx].date)
+  }
+
+  private func isSelectedDay(_ day: DayTimeline) -> Bool {
+    guard let selectedDate else { return false }
+    return calendar.isDate(day.date, inSameDayAs: selectedDate)
+  }
+
+  private func clampedLabelY(_ y: CGFloat, totalHeight: CGFloat) -> CGFloat {
+    max(6, min(totalHeight - 6, y))
   }
 
   private func color(for segment: SleepBarSegment) -> Color {
@@ -164,12 +272,7 @@ struct SleepPatternChart: View {
     return segment.kind == .night ? LunaColors.night : LunaColors.nap
   }
 
-  private func opacity(for day: DayTimeline) -> Double {
-    guard let selectedDate else { return 1.0 }
-    return calendar.isDate(day.date, inSameDayAs: selectedDate) ? 1.0 : 0.42
-  }
-
-  private func legendItem(color: Color, label: String) -> some View {
+  private func legendSwatch(color: Color, label: String) -> some View {
     HStack(spacing: 5) {
       RoundedRectangle(cornerRadius: 2)
         .fill(color)
@@ -180,43 +283,28 @@ struct SleepPatternChart: View {
     }
   }
 
-  private func dayAxisLabel(_ date: Date) -> String {
-    if days.count <= 7 {
-      return "\(date.formatted(.dateTime.weekday(.narrow))) \(date.formatted(.dateTime.day()))"
-    }
-    return date.formatted(.dateTime.month(.abbreviated).day())
+  private func summaryText(for day: DayTimeline) -> String {
+    let dayLabel = day.isToday ? "Today" : day.date.formatted(.dateTime.weekday(.abbreviated).day())
+    let naps = SleepFormatting.duration(minutes: day.totalNapMinutes)
+    let night = SleepFormatting.duration(minutes: day.totalNightMinutes)
+    return "\(dayLabel) · \(naps) day · \(night) night"
   }
 
   private func axisHourLabel(_ hour: Int, use24Hour: Bool) -> String {
     if use24Hour {
-      switch hour {
-      case 0: "00:00"
-      case 6: "06:00"
-      case 12: "12:00"
-      case 18: "18:00"
-      case 24: "24:00"
-      default: String(format: "%02d:00", hour)
-      }
+      return String(format: "%02d:00", hour)
     } else {
-      switch hour {
+      return switch hour {
       case 0, 24: "12a"
+      case 3: "3a"
       case 6: "6a"
+      case 9: "9a"
       case 12: "12p"
+      case 15: "3p"
       case 18: "6p"
+      case 21: "9p"
       default: "\(hour)"
       }
-    }
-  }
-}
-
-private struct OptionalDateXScale: ViewModifier {
-  let domain: ClosedRange<Date>?
-
-  func body(content: Content) -> some View {
-    if let domain {
-      content.chartXScale(domain: domain, range: .plotDimension(startPadding: 10, endPadding: 14))
-    } else {
-      content
     }
   }
 }
