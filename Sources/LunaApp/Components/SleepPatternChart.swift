@@ -146,7 +146,7 @@ struct SleepPatternChart: View {
         .frame(height: height)
       }
 
-      HStack(spacing: 12) {
+      HStack(spacing: 14) {
         legendSwatch(color: LunaColors.night, label: "Night")
         legendSwatch(color: LunaColors.nap, label: "Nap")
         HStack(spacing: 5) {
@@ -157,15 +157,42 @@ struct SleepPatternChart: View {
             .font(.caption2)
             .foregroundStyle(LunaColors.inkSecondary)
         }
-        Spacer(minLength: 8)
-        if showDayTotals, let activeDay {
-          Text(summaryText(for: activeDay))
-            .font(.caption2)
-            .foregroundStyle(LunaColors.inkSecondary)
-            .monospacedDigit()
-            .lineLimit(1)
-            .minimumScaleFactor(0.8)
+        Spacer()
+      }
+
+      if showDayTotals, let activeDay {
+        Divider()
+          .background(LunaColors.separator.opacity(0.6))
+
+        HStack(alignment: .center, spacing: 12) {
+          VStack(alignment: .leading, spacing: 2) {
+            Text(activeDay.isToday ? "Today" : activeDay.date.formatted(.dateTime.weekday(.wide).month(.abbreviated).day()))
+              .font(.subheadline.weight(.semibold))
+              .foregroundStyle(LunaColors.ink)
+              .lineLimit(1)
+              .minimumScaleFactor(0.85)
+            Text("Total \(SleepFormatting.duration(minutes: activeDay.totalNapMinutes + activeDay.totalNightMinutes))")
+              .font(.caption.weight(.medium))
+              .foregroundStyle(LunaColors.inkSecondary)
+              .monospacedDigit()
+          }
+
+          Spacer(minLength: 8)
+
+          HStack(spacing: 16) {
+            dayTotalStat(
+              color: LunaColors.nap,
+              label: "Day",
+              value: SleepFormatting.duration(minutes: activeDay.totalNapMinutes)
+            )
+            dayTotalStat(
+              color: LunaColors.night,
+              label: "Night",
+              value: SleepFormatting.duration(minutes: activeDay.totalNightMinutes)
+            )
+          }
         }
+        .padding(.top, 2)
       }
     }
   }
@@ -283,11 +310,23 @@ struct SleepPatternChart: View {
     }
   }
 
-  private func summaryText(for day: DayTimeline) -> String {
-    let dayLabel = day.isToday ? "Today" : day.date.formatted(.dateTime.weekday(.abbreviated).day())
-    let naps = SleepFormatting.duration(minutes: day.totalNapMinutes)
-    let night = SleepFormatting.duration(minutes: day.totalNightMinutes)
-    return "\(dayLabel) · \(naps) day · \(night) night"
+  private func dayTotalStat(color: Color, label: String, value: String) -> some View {
+    VStack(alignment: .trailing, spacing: 2) {
+      HStack(spacing: 4) {
+        Circle()
+          .fill(color)
+          .frame(width: 6, height: 6)
+        Text(label)
+          .font(.caption.weight(.medium))
+          .foregroundStyle(LunaColors.inkSecondary)
+      }
+      Text(value)
+        .font(.title3.weight(.bold))
+        .foregroundStyle(LunaColors.ink)
+        .monospacedDigit()
+        .lineLimit(1)
+        .minimumScaleFactor(0.85)
+    }
   }
 
   private func axisHourLabel(_ hour: Int, use24Hour: Bool) -> String {

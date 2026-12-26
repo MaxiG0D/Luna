@@ -85,11 +85,11 @@ struct DaysView: View {
     VStack(alignment: .leading, spacing: 8) {
       HStack(alignment: .firstTextBaseline) {
         Text(day.isToday ? "Today" : day.date.formatted(.dateTime.weekday(.wide).month(.abbreviated).day()))
-          .font(.footnote.weight(.semibold))
+          .font(.subheadline.weight(.semibold))
           .foregroundStyle(LunaColors.inkSecondary)
         Spacer()
-        Text("Day \(SleepFormatting.duration(minutes: day.totalNapMinutes)) · Night \(SleepFormatting.duration(minutes: day.totalNightMinutes))")
-          .font(.caption)
+        Text("\(day.sessions.count) \(day.sessions.count == 1 ? "entry" : "entries")")
+          .font(.footnote.weight(.medium))
           .foregroundStyle(LunaColors.inkTertiary)
           .monospacedDigit()
       }
