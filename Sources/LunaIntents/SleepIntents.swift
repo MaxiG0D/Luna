@@ -66,25 +66,10 @@ public struct StartSleepIntent: AppIntent {
     WidgetCenter.shared.reloadAllTimelines()
 
     #if os(iOS) && canImport(ActivityKit)
-    if ActivityAuthorizationInfo().areActivitiesEnabled,
-       let snapshot = try? SleepRepository.fetchSnapshot(from: db),
-       let prediction = snapshot.prediction,
-       let active = prediction.activeSession {
-      let attributes = SleepLiveActivityAttributes(
-        sessionID: active.id,
-        babyID: baby.id,
-        babyName: baby.name.isEmpty ? "Baby" : baby.name
-      )
-      let state = SleepLiveActivityAttributes.ContentState(
-        startDate: active.startDate,
-        label: prediction.label,
-        recommendedWakeBy: prediction.recommendedWakeBy,
-        isNight: active.kind == .night
-      )
-      _ = try? Activity.request(
-        attributes: attributes,
-        content: ActivityContent(state: state, staleDate: nil),
-        pushType: nil
+    if let snapshot = try? SleepRepository.fetchSnapshot(from: db) {
+      await LunaLiveActivityController.shared.reconcile(
+        baby: snapshot.baby,
+        prediction: snapshot.prediction
       )
     }
     #endif
@@ -142,11 +127,13 @@ public struct EndSleepIntent: AppIntent {
     }
 
     #if os(iOS) && canImport(ActivityKit)
-    let liveActivities = Activity<SleepLiveActivityAttributes>.activities.filter {
-      $0.activityState == .active || $0.activityState == .stale
-    }
-    for activity in liveActivities {
-      await activity.end(nil, dismissalPolicy: .immediate)
+    if let snapshot = try? SleepRepository.fetchSnapshot(from: db) {
+      await LunaLiveActivityController.shared.reconcile(
+        baby: snapshot.baby,
+        prediction: snapshot.prediction
+      )
+    } else {
+      await LunaLiveActivityController.shared.endAll()
     }
     #endif
 

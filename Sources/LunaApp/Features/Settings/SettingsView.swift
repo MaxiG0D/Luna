@@ -36,6 +36,11 @@ struct SettingsView: View {
 
   @State private var notificationStatusMessage: String?
 
+  #if os(iOS) && canImport(ActivityKit)
+  @AppStorage(SleepLiveActivityAttributes.showAwakeLiveActivityDefaultsKey, store: LunaEnvironment.sharedDefaults)
+  private var showAwakeLiveActivity: Bool = true
+  #endif
+
   var body: some View {
     Form {
       Section("Baby") {
@@ -94,6 +99,10 @@ struct SettingsView: View {
           Text("15 min before").tag(15)
           Text("20 min before").tag(20)
         }
+
+        #if os(iOS) && canImport(ActivityKit)
+        Toggle("Live Activity for next sleep", isOn: $showAwakeLiveActivity)
+        #endif
 
         Button("Enable Notifications") {
           Task {

@@ -26,6 +26,11 @@ struct RootView: View {
   @AppStorage("luna.appearance", store: LunaEnvironment.sharedDefaults)
   private var appearanceRaw: String = AppAppearance.system.rawValue
 
+  #if os(iOS) && canImport(ActivityKit)
+  @AppStorage(SleepLiveActivityAttributes.showAwakeLiveActivityDefaultsKey, store: LunaEnvironment.sharedDefaults)
+  private var showAwakeLiveActivity: Bool = true
+  #endif
+
   @SceneStorage("luna.selectedTab")
   private var selectedTabRaw: String = LunaTab.today.rawValue
 
@@ -94,6 +99,11 @@ struct RootView: View {
         reconcileSideEffects()
       }
     }
+    #if os(iOS) && canImport(ActivityKit)
+    .onChange(of: showAwakeLiveActivity) { _, _ in
+      reconcileSideEffects()
+    }
+    #endif
   }
 
   @ViewBuilder

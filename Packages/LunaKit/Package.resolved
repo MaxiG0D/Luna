@@ -1,5 +1,5 @@
 {
-  "originHash" : "cf5a9a4ba41e28f3b96350ba349dc1bff356cdc3648ab680ef0bab49eee09fa4",
+  "originHash" : "648bfc25bc86e20bc9e7117bf03d2ec36699d01c2d7fb497608ae9b4af4906b5",
   "pins" : [
     {
       "identity" : "combine-schedulers",
@@ -17,15 +17,6 @@
       "state" : {
         "revision" : "ba709ef3c4976c5bde0eea7e997d6a7e31ac1c8d",
         "version" : "7.12.1"
-      }
-    },
-    {
-      "identity" : "sparkle",
-      "kind" : "remoteSourceControl",
-      "location" : "https://github.com/sparkle-project/Sparkle",
-      "state" : {
-        "revision" : "7653e0fd5fedeac1951de8059ca891396f8b808c",
-        "version" : "2.11.1"
       }
     },
     {
