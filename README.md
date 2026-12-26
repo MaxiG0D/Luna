@@ -10,16 +10,20 @@
 
 <p align="center">
   A calm, native baby sleep tracker for iPhone, iPad, Mac, and Apple Watch.<br>
-  Adaptive sleep window predictions, night-waking insights, and private iCloud sharing between parents.
+  Adaptive DreamWindow predictions, night-waking insights, and private iCloud sharing between parents.
 </p>
 
 <p align="center">
-  <img alt="Luna Today view on macOS showing next sleep window countdown and last 7 days" src="docs/images/hero-light.png">
+  <img alt="Luna Today view on macOS showing next DreamWindow countdown and last 7 days" src="docs/images/hero-light.png">
+</p>
+
+<p align="center">
+  <img alt="Luna on iPhone: Today DreamWindow, Days schedule grid, and Night Waking in 3 a.m. dark mode" src="docs/images/iphone.png">
 </p>
 
 ## What it does
 
-- **Adaptive Sleep Windows:** Predicts the next nap or bedtime window using age-based baselines, blends in your baby's rolling 10-day wake windows, trims the next window after short catnaps, and dynamically caps the final nap to protect bedtime.
+- **DreamWindow:** Predicts the next nap or bedtime window using age-based baselines, blends in your baby's rolling 10-day wake windows, trims the next window after short catnaps, and dynamically caps the final nap to protect bedtime.
 - **Days schedule grid:** A crisp, pixel-aligned 7D / 14D / 30D view of every nap and night stretch with prominent Day, Night, and Total readouts for the selected day.
 - **Night Waking insights:** Tracks longest continuous night stretches, wake counts, time-of-night wake clusters, and how daytime sleep & final wake windows relate to calmer vs. rougher nights.
 - **Private iCloud sync & sharing:** Syncs across your own devices through your private CloudKit database and shares directly with your partner via `CKShare` — no third-party servers or subscriptions.
@@ -33,7 +37,7 @@
 
 ![Luna Night Waking analytics in 3 a.m. dark appearance](docs/images/nights-dark.png)
 
-## How Sleep Windows work
+## How DreamWindow works
 
 1. **Age-based baselines:** Starts with sensible defaults for your baby's age (for example, `2h / 2h15 / 2h30 / 2h45` wake windows and a `3h – 3h30` daytime sleep goal at 5 months on 3 naps).
 2. **Rolling 10-day personalization:** Once at least 3 recent samples exist for a nap slot, Luna blends **60% personal median + 40% baseline**, clamped to `±35m` so outlier days don't skew predictions.

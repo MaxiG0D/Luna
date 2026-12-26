@@ -48,7 +48,7 @@ public enum SleepWindowNotificationScheduler {
     guard fireDate > now else { return }
 
     let content = UNMutableNotificationContent()
-    content.title = "\(prediction.label) window in \(lead) min"
+    content.title = "\(prediction.label) DreamWindow in \(lead) min"
     let startStr = SleepFormatting.shortTime(prediction.windowStart)
     let endStr = SleepFormatting.shortTime(prediction.windowEnd)
     if let cap = prediction.recommendedNapCapMinutes {

@@ -57,7 +57,7 @@ struct SettingsView: View {
         }
       }
 
-      Section("Sleep Windows") {
+      Section("DreamWindow") {
         Stepper(value: $sweetSpotOffsetMinutes, in: -30...30, step: 5) {
           LabeledContent("Window adjustment") {
             Text(sweetSpotOffsetMinutes == 0 ? "Auto" : (sweetSpotOffsetMinutes > 0 ? "+\(sweetSpotOffsetMinutes)m" : "\(sweetSpotOffsetMinutes)m"))
@@ -98,7 +98,7 @@ struct SettingsView: View {
         Button("Enable Notifications") {
           Task {
             let granted = await SleepWindowNotificationScheduler.requestAuthorization()
-            notificationStatusMessage = granted ? "Sleep window reminders enabled." : "Enable notifications in System Settings."
+            notificationStatusMessage = granted ? "DreamWindow reminders enabled." : "Enable notifications in System Settings."
           }
         }
 

@@ -59,7 +59,7 @@ struct WatchRootView: View {
                     .font(.system(.title2, design: .default).bold())
                     .monospacedDigit()
                   let mins = prediction.minutesUntilCenter(asOf: .now)
-                  Text(mins > 0 ? "in \(SleepFormatting.duration(minutes: mins))" : "Ready now")
+                  Text(mins > 0 ? "in \(SleepFormatting.duration(minutes: mins))" : "DreamWindow now")
                     .font(.caption2.weight(.semibold))
                     .foregroundStyle(warm)
                     .monospacedDigit()

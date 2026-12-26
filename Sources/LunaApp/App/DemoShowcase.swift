@@ -22,7 +22,8 @@ enum DemoShowcase {
     let sessions = makeDemoSessions(babyID: baby.id, now: now, calendar: calendar)
     let prediction = SleepWindowEngine.predict(for: baby, sessions: sessions, now: now, calendar: calendar)
 
-    await render(
+    // Mac Hero Light
+    await renderToFile(
       framedWindow(tab: "Today", colorScheme: .light) {
         TodayView(
           baby: baby,
@@ -35,11 +36,13 @@ enum DemoShowcase {
           onQuickNudge: { _ in }
         )
       },
+      size: NSSize(width: 1280, height: 760),
       colorScheme: .light,
       to: directory.appendingPathComponent("hero-light.png")
     )
 
-    await render(
+    // Mac Days Light
+    await renderToFile(
       framedWindow(tab: "Days", colorScheme: .light) {
         DaysView(
           baby: baby,
@@ -49,21 +52,80 @@ enum DemoShowcase {
           onDeleteSession: { _ in }
         )
       },
+      size: NSSize(width: 1280, height: 760),
       colorScheme: .light,
       to: directory.appendingPathComponent("days-light.png")
     )
 
-    await render(
+    // Mac Nights 3 a.m. Dark
+    await renderToFile(
       framedWindow(tab: "Nights", colorScheme: .dark) {
         NightInsightsView(sessions: sessions)
       },
+      size: NSSize(width: 1280, height: 760),
       colorScheme: .dark,
       to: directory.appendingPathComponent("nights-dark.png")
     )
+
+    // iPhone Triptych (Light Today, Light Days, Dark Night Waking)
+    let phoneSize = NSSize(width: 390, height: 760)
+    let p1 = await renderImage(
+      framedPhone(title: "Today", activeTab: 0, colorScheme: .light) {
+        TodayView(
+          baby: baby,
+          sessions: sessions,
+          prediction: prediction,
+          onStartSleep: { _ in },
+          onEndSleep: {},
+          onSaveSession: { _ in },
+          onDeleteSession: { _ in },
+          onQuickNudge: { _ in },
+          forceCompactLayout: true
+        )
+      },
+      size: phoneSize,
+      colorScheme: .light
+    )
+    let p2 = await renderImage(
+      framedPhone(title: "Days", activeTab: 1, colorScheme: .light) {
+        DaysView(
+          baby: baby,
+          sessions: sessions,
+          prediction: prediction,
+          onSaveSession: { _ in },
+          onDeleteSession: { _ in }
+        )
+      },
+      size: phoneSize,
+      colorScheme: .light
+    )
+    let p3 = await renderImage(
+      framedPhone(title: "Night Waking", activeTab: 2, colorScheme: .dark) {
+        NightInsightsView(sessions: sessions)
+      },
+      size: phoneSize,
+      colorScheme: .dark
+    )
+    if let p1, let p2, let p3 {
+      await renderToFile(
+        triptychBackdrop(phones: [p1, p2, p3]),
+        size: NSSize(width: 1320, height: 840),
+        colorScheme: .light,
+        to: directory.appendingPathComponent("iphone.png")
+      )
+    }
   }
 
-  private static func render<V: View>(_ view: V, colorScheme: ColorScheme, to url: URL) async {
-    let size = NSSize(width: 1280, height: 760)
+  private static func renderToFile<V: View>(_ view: V, size: NSSize, colorScheme: ColorScheme, to url: URL) async {
+    guard let image = await renderImage(view, size: size, colorScheme: colorScheme),
+          let tiff = image.tiffRepresentation,
+          let rep = NSBitmapImageRep(data: tiff),
+          let png = rep.representation(using: .png, properties: [:])
+    else { return }
+    try? png.write(to: url, options: .atomic)
+  }
+
+  private static func renderImage<V: View>(_ view: V, size: NSSize, colorScheme: ColorScheme) async -> NSImage? {
     let window = NSWindow(
       contentRect: NSRect(x: -4000, y: -4000, width: size.width, height: size.height),
       styleMask: [.borderless],
@@ -84,7 +146,7 @@ enum DemoShowcase {
     window.orderBack(nil)
     hosting.layoutSubtreeIfNeeded()
     window.displayIfNeeded()
-    try? await Task.sleep(for: .milliseconds(400))
+    try? await Task.sleep(for: .milliseconds(450))
     hosting.layoutSubtreeIfNeeded()
     window.displayIfNeeded()
 
@@ -103,7 +165,7 @@ enum DemoShowcase {
       bitsPerPixel: 0
     ) else {
       window.orderOut(nil)
-      return
+      return nil
     }
     rep.size = size
     if let appearance {
@@ -115,8 +177,128 @@ enum DemoShowcase {
     }
     window.orderOut(nil)
 
-    guard let png = rep.representation(using: .png, properties: [:]) else { return }
-    try? png.write(to: url, options: .atomic)
+    let image = NSImage(size: size)
+    image.addRepresentation(rep)
+    return image
+  }
+
+  private static func triptychBackdrop(phones: [NSImage]) -> some View {
+    ZStack {
+      LinearGradient(
+        colors: [
+          Color(red: 236 / 255, green: 231 / 255, blue: 223 / 255),
+          Color(red: 224 / 255, green: 230 / 255, blue: 237 / 255),
+        ],
+        startPoint: .topLeading,
+        endPoint: .bottomTrailing
+      )
+
+      HStack(spacing: 32) {
+        ForEach(Array(phones.enumerated()), id: \.offset) { _, img in
+          Image(nsImage: img)
+            .resizable()
+            .interpolation(.high)
+            .aspectRatio(contentMode: .fit)
+            .frame(width: 390, height: 760)
+        }
+      }
+      .padding(.horizontal, 42)
+      .padding(.vertical, 40)
+    }
+  }
+
+  private static func framedPhone<Content: View>(
+    title: String,
+    activeTab: Int,
+    colorScheme: ColorScheme,
+    @ViewBuilder content: () -> Content
+  ) -> some View {
+    let isDark = colorScheme == .dark
+    let screenBg = isDark ? Color.black : Color(red: 244 / 255, green: 243 / 255, blue: 239 / 255)
+    let ink = isDark ? Color(red: 237 / 255, green: 234 / 255, blue: 228 / 255) : Color(red: 28 / 255, green: 28 / 255, blue: 30 / 255)
+    let muted = isDark ? Color(red: 152 / 255, green: 150 / 255, blue: 144 / 255) : Color(red: 110 / 255, green: 110 / 255, blue: 115 / 255)
+    let warm = isDark ? Color(red: 222 / 255, green: 138 / 255, blue: 94 / 255) : Color(red: 200 / 255, green: 109 / 255, blue: 68 / 255)
+    let tabBarBg = isDark ? Color(red: 18 / 255, green: 18 / 255, blue: 20 / 255) : Color.white.opacity(0.92)
+    let tabs: [(String, String)] = [
+      ("Today", "clock"),
+      ("Days", "calendar"),
+      ("Nights", "moon.fill"),
+      ("Settings", "gearshape"),
+    ]
+
+    return ZStack {
+      RoundedRectangle(cornerRadius: 44, style: .continuous)
+        .fill(Color(red: 26 / 255, green: 26 / 255, blue: 29 / 255))
+        .shadow(color: Color.black.opacity(isDark ? 0.34 : 0.22), radius: 22, x: 0, y: 12)
+
+      VStack(spacing: 0) {
+        // Status bar + dynamic island
+        ZStack {
+          HStack {
+            Text("15:35")
+              .font(.system(size: 13, weight: .semibold))
+              .foregroundStyle(ink)
+              .monospacedDigit()
+            Spacer()
+            HStack(spacing: 5) {
+              Image(systemName: "wifi")
+                .font(.system(size: 11, weight: .semibold))
+              Image(systemName: "battery.100")
+                .font(.system(size: 13, weight: .medium))
+            }
+            .foregroundStyle(ink)
+          }
+          Capsule()
+            .fill(Color.black)
+            .frame(width: 96, height: 24)
+        }
+        .padding(.horizontal, 24)
+        .padding(.top, 12)
+        .padding(.bottom, 6)
+
+        // Large nav title
+        HStack {
+          Text(title)
+            .font(.system(size: 28, weight: .bold))
+            .foregroundStyle(ink)
+          Spacer()
+          if activeTab < 2 {
+            Image(systemName: "plus")
+              .font(.system(size: 16, weight: .semibold))
+              .foregroundStyle(warm)
+          }
+        }
+        .padding(.horizontal, 18)
+        .padding(.bottom, 2)
+
+        content()
+          .frame(maxWidth: .infinity, maxHeight: .infinity)
+          .clipped()
+
+        // Bottom tab bar
+        HStack {
+          ForEach(Array(tabs.enumerated()), id: \.offset) { idx, item in
+            VStack(spacing: 3) {
+              Image(systemName: item.1)
+                .font(.system(size: 16, weight: idx == activeTab ? .semibold : .regular))
+              Text(item.0)
+                .font(.system(size: 10, weight: .medium))
+            }
+            .foregroundStyle(idx == activeTab ? warm : muted)
+            .frame(maxWidth: .infinity)
+          }
+        }
+        .padding(.top, 9)
+        .padding(.bottom, 12)
+        .padding(.horizontal, 8)
+        .background(tabBarBg)
+      }
+      .background(screenBg)
+      .clipShape(RoundedRectangle(cornerRadius: 36, style: .continuous))
+      .padding(8)
+    }
+    .padding(14)
+    .environment(\.colorScheme, colorScheme)
   }
 
   private static func framedWindow<Content: View>(
@@ -195,10 +377,9 @@ enum DemoShowcase {
     }
 
     for offset in -13...0 {
-      let improving = Double(offset + 13) / 13.0 // 0 -> 1
+      let improving = Double(offset + 13) / 13.0
       let wakeCount = offset >= -2 ? 1 : (offset >= -6 ? 2 : (offset >= -10 ? 3 : 4))
 
-      // Preceding night
       if wakeCount == 4 {
         out.append(.init(babyID: babyID, startDate: at(offset - 1, 19, 30), endDate: at(offset - 1, 22, 0), kind: .night))
         out.append(.init(babyID: babyID, startDate: at(offset - 1, 22, 18), endDate: at(offset, 0, 45), kind: .night))
@@ -219,7 +400,6 @@ enum DemoShowcase {
         out.append(.init(babyID: babyID, startDate: at(offset, 1, 35), endDate: at(offset, 7, 10), kind: .night))
       }
 
-      // Daytime naps (3-nap rhythm)
       let shift = Int(improving * 10)
       out.append(.init(babyID: babyID, startDate: at(offset, 9, 5 + shift % 10), endDate: at(offset, 10, 20 + shift % 15), kind: .nap))
       out.append(.init(babyID: babyID, startDate: at(offset, 12, 35), endDate: at(offset, 13, 50), kind: .nap))

@@ -85,7 +85,7 @@ struct SleepWindowWidgetView: View {
                 .font(.caption2)
                 .foregroundStyle(.secondary)
             } else {
-              Text("\(prediction.label) window")
+              Text("\(prediction.label) DreamWindow")
                 .font(.caption.weight(.semibold))
                 .foregroundStyle(.secondary)
               Text(SleepFormatting.shortTime(prediction.windowCenter))
@@ -190,7 +190,7 @@ struct SleepWindowWidgetView: View {
             .font(.caption2)
             .foregroundStyle(.secondary)
         } else {
-          Text("Next · \(prediction.label)")
+          Text("DreamWindow · \(prediction.label)")
             .font(.caption2.weight(.semibold))
             .foregroundStyle(.secondary)
           Text(SleepFormatting.shortTime(prediction.windowCenter))
@@ -221,7 +221,7 @@ struct SleepWindowWidget: Widget {
     StaticConfiguration(kind: kind, provider: LunaTimelineProvider()) { entry in
       SleepWindowWidgetView(entry: entry)
     }
-    .configurationDisplayName("Sleep Window")
+    .configurationDisplayName("DreamWindow")
     .description("Next nap or bedtime window and live sleep timer.")
     .supportedFamilies([.systemSmall, .systemMedium, .accessoryCircular, .accessoryRectangular])
   }

@@ -11,6 +11,7 @@ struct TodayView: View {
   let onSaveSession: (SleepSessionData) -> Void
   let onDeleteSession: (UUID) -> Void
   let onQuickNudge: (Int) -> Void
+  var forceCompactLayout: Bool = false
 
   @Environment(\.horizontalSizeClass) private var horizontalSizeClass
   @State private var editingSession: SleepSessionData?
@@ -21,9 +22,13 @@ struct TodayView: View {
   var body: some View {
     Group {
       #if os(macOS)
-      splitLayout
+      if forceCompactLayout {
+        compactLayout
+      } else {
+        splitLayout
+      }
       #else
-      if horizontalSizeClass == .regular {
+      if horizontalSizeClass == .regular && !forceCompactLayout {
         splitLayout
       } else {
         compactLayout
@@ -223,13 +228,13 @@ struct TodayView: View {
     let minsUntil = prediction.minutesUntilCenter(asOf: now)
     let countdownText: String = {
       if minsUntil > 1 { return "in \(SleepFormatting.duration(minutes: minsUntil))" }
-      if minsUntil >= -10 { return "Ready now" }
+      if minsUntil >= -10 { return "DreamWindow now" }
       return "\(SleepFormatting.duration(minutes: abs(minsUntil))) past"
     }()
 
     return VStack(alignment: .leading, spacing: 10) {
       HStack {
-        Text("\(prediction.label) window")
+        Text("\(prediction.label) DreamWindow")
           .font(.footnote.weight(.semibold))
           .foregroundStyle(LunaColors.inkSecondary)
         Spacer()
@@ -305,7 +310,7 @@ struct TodayView: View {
       Text("Ready to track")
         .font(.title2.bold())
         .foregroundStyle(LunaColors.ink)
-      Text("Start a sleep session or import your Huckleberry CSV in Settings to unlock personalized sleep windows.")
+      Text("Start a sleep session or import your Huckleberry CSV in Settings to unlock personalized DreamWindows.")
         .font(.subheadline)
         .foregroundStyle(LunaColors.inkSecondary)
       HStack(spacing: 10) {

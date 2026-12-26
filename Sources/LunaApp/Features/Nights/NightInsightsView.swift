@@ -117,7 +117,6 @@ struct NightInsightsView: View {
     let maxHours = max(4.0, (Double(nights.map(\.longestStretchMinutes).max() ?? 240) / 60.0).rounded(.up) + 1.0)
     let rawMaxWakes = max(4, nights.map(\.wakeCount).max() ?? 4)
     let maxWakesInt = rawMaxWakes.isMultiple(of: 2) ? rawMaxWakes : rawMaxWakes + 1
-    let maxWakes = Double(maxWakesInt)
     let xDomain: ClosedRange<Date>? = {
       guard let first = nights.first?.date,
             let last = nights.last?.date,
@@ -132,112 +131,125 @@ struct NightInsightsView: View {
       let indices = stride(from: nights.count - 1, through: 0, by: -step).reversed()
       return indices.map { nights[$0].date }
     }()
+    let lastWakeCount = nights.last?.wakeCount ?? 0
 
-    return VStack(alignment: .leading, spacing: 10) {
-      HStack(alignment: .center, spacing: 12) {
-        Text("Longest Continuous Night Stretch")
-          .font(LunaType.cardTitle)
-          .foregroundStyle(LunaColors.ink)
-          .lineLimit(1)
-          .minimumScaleFactor(0.85)
-        Spacer(minLength: 8)
-        HStack(spacing: 10) {
-          HStack(spacing: 4) {
-            RoundedRectangle(cornerRadius: 2)
-              .fill(LunaColors.night)
-              .frame(width: 8, height: 8)
-            Text("Stretch (h)")
-              .font(LunaType.legend)
-              .foregroundStyle(LunaColors.inkSecondary)
-          }
-          HStack(spacing: 4) {
-            ZStack {
-              Rectangle()
-                .fill(LunaColors.wake)
-                .frame(width: 12, height: 2)
-              Circle()
-                .fill(LunaColors.wake)
-                .frame(width: 5, height: 5)
-            }
-            Text("Night wakes")
-              .font(LunaType.legend)
-              .foregroundStyle(LunaColors.inkSecondary)
+    return VStack(alignment: .leading, spacing: 12) {
+      // Top chart: Longest Continuous Stretch
+      VStack(alignment: .leading, spacing: 8) {
+        HStack(spacing: 7) {
+          RoundedRectangle(cornerRadius: 2)
+            .fill(LunaColors.night)
+            .frame(width: 8, height: 8)
+          Text("Longest Continuous Stretch")
+            .font(LunaType.cardTitle)
+            .foregroundStyle(LunaColors.ink)
+          Spacer()
+        }
+
+        Chart {
+          ForEach(Array(nights.enumerated()), id: \.element.id) { idx, night in
+            let stretchHours = Double(night.longestStretchMinutes) / 60.0
+            BarMark(
+              x: .value("Night", night.date, unit: .day),
+              y: .value("Hours", stretchHours),
+              width: .ratio(0.62)
+            )
+            .clipShape(RoundedRectangle(cornerRadius: 4, style: .continuous))
+            .foregroundStyle(idx == nights.count - 1 ? LunaColors.warm : LunaColors.night)
           }
         }
-        .fixedSize()
-      }
-
-      Chart {
-        ForEach(Array(nights.enumerated()), id: \.element.id) { idx, night in
-          let stretchHours = Double(night.longestStretchMinutes) / 60.0
-
-          BarMark(
-            x: .value("Night", night.date, unit: .day),
-            y: .value("Hours", stretchHours),
-            width: .ratio(0.62)
-          )
-          .clipShape(RoundedRectangle(cornerRadius: 4, style: .continuous))
-          .foregroundStyle(idx == nights.count - 1 ? LunaColors.warm : LunaColors.night)
-        }
-
-        ForEach(nights) { night in
-          let scaledWake = (Double(night.wakeCount) / maxWakes) * maxHours
-
-          LineMark(
-            x: .value("Night", night.date, unit: .day),
-            y: .value("Wakes", scaledWake)
-          )
-          .foregroundStyle(LunaColors.wake)
-          .lineStyle(StrokeStyle(lineWidth: 2))
-
-          PointMark(
-            x: .value("Night", night.date, unit: .day),
-            y: .value("Wakes", scaledWake)
-          )
-          .foregroundStyle(LunaColors.wake)
-          .symbolSize(26)
-        }
-      }
-      .chartYScale(domain: 0...maxHours)
-      .modifier(OptionalNightXScale(domain: xDomain))
-      .chartYAxis {
-        AxisMarks(position: .leading) { value in
-          AxisGridLine().foregroundStyle(LunaColors.separator.opacity(0.55))
-          AxisValueLabel {
-            if let h = value.as(Int.self) {
-              Text("\(h)h")
-                .font(LunaType.axisTick)
-                .foregroundStyle(LunaColors.inkTertiary)
-                .monospacedDigit()
+        .chartYScale(domain: 0...maxHours)
+        .modifier(OptionalNightXScale(domain: xDomain))
+        .chartYAxis {
+          AxisMarks(position: .leading) { value in
+            AxisGridLine().foregroundStyle(LunaColors.separator.opacity(0.5))
+            AxisValueLabel {
+              if let h = value.as(Int.self) {
+                Text("\(h)h")
+                  .font(LunaType.axisTick)
+                  .foregroundStyle(LunaColors.inkTertiary)
+                  .monospacedDigit()
+                  .frame(width: 24, alignment: .trailing)
+              }
             }
           }
         }
-        AxisMarks(position: .trailing, values: [0.0, maxHours / 2.0, maxHours]) { value in
-          AxisValueLabel {
-            if let y = value.as(Double.self) {
-              let wakes = Int((y / maxHours * maxWakes).rounded())
-              Text("\(wakes)w")
-                .font(LunaType.axisTick)
-                .foregroundStyle(LunaColors.wake.opacity(0.85))
-                .monospacedDigit()
+        .chartXAxis(.hidden)
+        .frame(height: 130)
+      }
+
+      Divider()
+        .background(LunaColors.separator.opacity(0.45))
+
+      // Bottom chart: Night Wakes
+      VStack(alignment: .leading, spacing: 8) {
+        HStack(alignment: .firstTextBaseline, spacing: 7) {
+          RoundedRectangle(cornerRadius: 2)
+            .fill(LunaColors.wake)
+            .frame(width: 8, height: 8)
+          Text("Night Wakes")
+            .font(LunaType.sectionHeader)
+            .foregroundStyle(LunaColors.inkSecondary)
+          Spacer()
+          Text("\(lastWakeCount) last night")
+            .font(LunaType.rowSub)
+            .foregroundStyle(LunaColors.inkTertiary)
+            .monospacedDigit()
+        }
+
+        Chart {
+          ForEach(Array(nights.enumerated()), id: \.element.id) { idx, night in
+            let bar = BarMark(
+              x: .value("Night", night.date, unit: .day),
+              y: .value("Wakes", night.wakeCount),
+              width: .ratio(0.62)
+            )
+            .clipShape(RoundedRectangle(cornerRadius: 4, style: .continuous))
+            .foregroundStyle(LunaColors.wake.opacity(idx == nights.count - 1 ? 1.0 : 0.72))
+
+            if nights.count <= 14 {
+              bar.annotation(position: .top, spacing: 2) {
+                Text("\(night.wakeCount)")
+                  .font(.system(size: 10, weight: .semibold))
+                  .foregroundStyle(idx == nights.count - 1 ? LunaColors.ink : LunaColors.inkSecondary)
+                  .monospacedDigit()
+              }
+            } else {
+              bar
             }
           }
         }
-      }
-      .chartXAxis {
-        AxisMarks(values: xTickDates) { value in
-          AxisValueLabel(anchor: .top, collisionResolution: .greedy) {
-            if let date = value.as(Date.self) {
-              Text(date.formatted(.dateTime.month(.abbreviated).day()))
-                .font(.caption2)
-                .foregroundStyle(LunaColors.inkSecondary)
-                .lineLimit(1)
-                .fixedSize()
+        .chartYScale(domain: 0...Double(maxWakesInt + 1))
+        .modifier(OptionalNightXScale(domain: xDomain))
+        .chartYAxis {
+          AxisMarks(position: .leading, values: [0, maxWakesInt / 2, maxWakesInt]) { value in
+            AxisGridLine().foregroundStyle(LunaColors.separator.opacity(0.45))
+            AxisValueLabel {
+              if let w = value.as(Int.self) {
+                Text("\(w)")
+                  .font(LunaType.axisTick)
+                  .foregroundStyle(LunaColors.inkTertiary)
+                  .monospacedDigit()
+                  .frame(width: 24, alignment: .trailing)
+              }
             }
           }
         }
+        .chartXAxis {
+          AxisMarks(values: xTickDates) { value in
+            AxisValueLabel(anchor: .top, collisionResolution: .greedy) {
+              if let date = value.as(Date.self) {
+                Text(date.formatted(.dateTime.month(.abbreviated).day()))
+                  .font(LunaType.axisTick)
+                  .foregroundStyle(LunaColors.inkSecondary)
+                  .lineLimit(1)
+                  .fixedSize()
+              }
+            }
+          }
+        }
+        .frame(height: 84)
       }
-      .frame(height: 190)
     }
     .lunaCard(padding: 16)
   }

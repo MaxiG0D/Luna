@@ -42,7 +42,7 @@ struct WatchSleepWindowWidget: Widget {
     StaticConfiguration(kind: kind, provider: WatchProvider()) { entry in
       WatchWidgetView(entry: entry, warm: warm)
     }
-    .configurationDisplayName("Luna Sleep Window")
+    .configurationDisplayName("Luna DreamWindow")
     .description("Next sleep window and active timer.")
     .supportedFamilies([.accessoryRectangular, .accessoryCircular, .accessoryInline])
   }
@@ -92,7 +92,7 @@ struct WatchWidgetView: View {
     default:
       VStack(alignment: .leading, spacing: 2) {
         if let pred = entry.snapshot.prediction {
-          Text(pred.isActiveSleep ? "Sleeping" : "Next Sleep")
+          Text(pred.isActiveSleep ? "Sleeping" : "DreamWindow")
             .font(.caption2.weight(.semibold))
             .foregroundStyle(.secondary)
           if pred.isActiveSleep, let active = pred.activeSession {
