@@ -14,6 +14,8 @@ enum LunaTab: String, Hashable, CaseIterable {
 struct RootView: View {
   let syncController: LunaSyncController
 
+  @Environment(\.scenePhase) private var scenePhase
+
   @FetchAll(BabyProfile.order { $0.updatedAt.asc() })
   private var babies: [BabyProfile]
 
@@ -76,6 +78,11 @@ struct RootView: View {
     }
     .task {
       reconcileSideEffects()
+    }
+    .onChange(of: scenePhase) { _, phase in
+      if phase == .active {
+        reconcileSideEffects()
+      }
     }
   }
 

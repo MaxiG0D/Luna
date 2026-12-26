@@ -119,4 +119,39 @@ struct SweetSpotEngineTests {
     #expect(pred?.label == "Nap 3")
     #expect(pred?.recommendedWakeBy == date(2026, 12, 26, 17, 0))
   }
+
+  @Test("Expands Nap 3 cap when earlier day sleep is well below goal")
+  func lowDaySleepExpandsNap3Cap() {
+    let profile = fiveMonthProfile()
+    let sessions = [
+      SleepSessionData(babyID: profile.id, startDate: date(2026, 12, 25, 19, 30), endDate: date(2026, 12, 26, 7, 0), kind: .night),
+      // Nap 1: 63m
+      SleepSessionData(babyID: profile.id, startDate: date(2026, 12, 26, 7, 26), endDate: date(2026, 12, 26, 8, 29), kind: .nap),
+      // Nap 2: 10m (total prior = 73m vs 180m min goal -> shortfall = 107m)
+      SleepSessionData(babyID: profile.id, startDate: date(2026, 12, 26, 11, 19), endDate: date(2026, 12, 26, 11, 29), kind: .nap),
+      // Active Nap 3 starting early at 13:34
+      SleepSessionData(babyID: profile.id, startDate: date(2026, 12, 26, 13, 34), endDate: nil, kind: .nap),
+    ]
+    let pred = SweetSpotEngine.predict(for: profile, sessions: sessions, now: date(2026, 12, 26, 13, 45), calendar: cal)
+    #expect(pred?.label == "Nap 3")
+    #expect(pred?.recommendedNapCapMinutes == 107)
+    #expect(pred?.recommendedWakeBy == date(2026, 12, 26, 15, 21))
+  }
+
+  @Test("Bedtime ceiling still overrides low-day-sleep catch-up when Nap 3 starts late")
+  func bedtimeStillOverridesCatchUpCap() {
+    let profile = fiveMonthProfile()
+    let sessions = [
+      SleepSessionData(babyID: profile.id, startDate: date(2026, 12, 25, 19, 30), endDate: date(2026, 12, 26, 7, 0), kind: .night),
+      // Total prior = 73m vs 180m min goal -> shortfall = 107m
+      SleepSessionData(babyID: profile.id, startDate: date(2026, 12, 26, 7, 26), endDate: date(2026, 12, 26, 8, 29), kind: .nap),
+      SleepSessionData(babyID: profile.id, startDate: date(2026, 12, 26, 11, 19), endDate: date(2026, 12, 26, 11, 29), kind: .nap),
+      // Active Nap 3 starting late at 16:40; bedtime latest 20:00 - 165m final WW = 17:15 -> 35m ceiling
+      SleepSessionData(babyID: profile.id, startDate: date(2026, 12, 26, 16, 40), endDate: nil, kind: .nap),
+    ]
+    let pred = SweetSpotEngine.predict(for: profile, sessions: sessions, now: date(2026, 12, 26, 16, 45), calendar: cal)
+    #expect(pred?.label == "Nap 3")
+    #expect(pred?.recommendedNapCapMinutes == 35)
+    #expect(pred?.recommendedWakeBy == date(2026, 12, 26, 17, 15))
+  }
 }

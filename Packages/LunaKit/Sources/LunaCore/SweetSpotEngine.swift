@@ -285,7 +285,9 @@ public enum SweetSpotEngine {
             configuredCap: profile.capLastNapMinutes,
             napStart: active.startDate,
             finalWakeWindowMinutes: finalWW,
-            bedtimeTarget: bedtimeTarget
+            bedtimeTarget: bedtimeTarget,
+            priorDaySleepMinutes: todayDaySleepMinutes,
+            daySleepGoal: daySleepGoal
           )
           if let capMinutes {
             wakeBy = active.startDate.addingTimeInterval(TimeInterval(capMinutes * 60))
@@ -380,7 +382,9 @@ public enum SweetSpotEngine {
           configuredCap: profile.capLastNapMinutes,
           napStart: windowCenter,
           finalWakeWindowMinutes: finalWW,
-          bedtimeTarget: bedtimeTarget
+          bedtimeTarget: bedtimeTarget,
+          priorDaySleepMinutes: todayDaySleepMinutes,
+          daySleepGoal: daySleepGoal
         )
       : nil
     let recommendedWakeBy = recommendedCap.map { windowCenter.addingTimeInterval(TimeInterval($0 * 60)) }
@@ -402,6 +406,7 @@ public enum SweetSpotEngine {
 
     if !isBedtime {
       var currentSlot = slotIndex
+      var projectedDaySleepMinutes = todayDaySleepMinutes
       while currentSlot < napCount {
         let expectedDuration: Int
         if currentSlot == napCount - 1 {
@@ -409,6 +414,7 @@ public enum SweetSpotEngine {
         } else {
           expectedDuration = currentSlot == 0 ? 75 : 65
         }
+        projectedDaySleepMinutes += expectedDuration
         let napEnd = cursorTime.addingTimeInterval(TimeInterval(expectedDuration * 60))
         let nextSlot = currentSlot + 1
         let nextWW = baseWindows[min(nextSlot, baseWindows.count - 1)] + profile.sweetSpotOffsetMinutes
@@ -432,7 +438,9 @@ public enum SweetSpotEngine {
                 configuredCap: profile.capLastNapMinutes,
                 napStart: nextStart,
                 finalWakeWindowMinutes: finalWW,
-                bedtimeTarget: bedtimeTarget
+                bedtimeTarget: bedtimeTarget,
+                priorDaySleepMinutes: projectedDaySleepMinutes,
+                daySleepGoal: daySleepGoal
               )
             : nil
           upcoming.append(
@@ -476,20 +484,25 @@ public enum SweetSpotEngine {
   }
 
   /// Dynamically caps the final nap so `napEnd + finalWW <= bedtimeTarget + 30m`, never below 25m.
+  /// When earlier naps were short, lets the cap expand up to 120m to recover toward the daily sleep goal.
   private static func dynamicLastNapCapMinutes(
     configuredCap: Int?,
     napStart: Date,
     finalWakeWindowMinutes: Int,
-    bedtimeTarget: Date
+    bedtimeTarget: Date,
+    priorDaySleepMinutes: Int,
+    daySleepGoal: ClosedRange<Int>
   ) -> Int? {
     let hardLatestBedtime = bedtimeTarget.addingTimeInterval(30 * 60)
     let maxNapEnd = hardLatestBedtime.addingTimeInterval(TimeInterval(-finalWakeWindowMinutes * 60))
-    let dynamicMinutes = Int(maxNapEnd.timeIntervalSince(napStart) / 60)
+    let bedtimeCeiling = Int(maxNapEnd.timeIntervalSince(napStart) / 60)
 
     if let configuredCap {
-      return max(25, min(configuredCap, dynamicMinutes))
+      let shortfallToMinGoal = max(0, daySleepGoal.lowerBound - priorDaySleepMinutes)
+      let catchUpCap = min(120, max(configuredCap, shortfallToMinGoal))
+      return max(25, min(catchUpCap, bedtimeCeiling))
     }
-    return dynamicMinutes < 90 ? max(25, dynamicMinutes) : nil
+    return bedtimeCeiling < 90 ? max(25, bedtimeCeiling) : nil
   }
 
   private static func collectSlotWakeWindowSamples(

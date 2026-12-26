@@ -234,7 +234,7 @@ struct TodayView: View {
           .foregroundStyle(LunaColors.inkSecondary)
         Spacer()
         if let cap = prediction.recommendedNapCapMinutes {
-          Text("Cap \(cap)m")
+          Text("Cap \(SleepFormatting.duration(minutes: cap))")
             .font(.caption.weight(.medium))
             .foregroundStyle(LunaColors.inkTertiary)
             .monospacedDigit()
