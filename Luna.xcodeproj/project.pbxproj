@@ -7,6 +7,7 @@
 	objects = {
 
 /* Begin PBXBuildFile section */
+		126416449318A657A178C76F /* LunaIcon.icon in Resources */ = {isa = PBXBuildFile; fileRef = 354B2CB84EFF181FE32AFA98 /* LunaIcon.icon */; };
 		136EC6551C940EF3D07D8B9C /* LunaWatch.app in Embed Watch Content */ = {isa = PBXBuildFile; fileRef = F923379C216B30833E06A3D7 /* LunaWatch.app */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
 		16D396BC92EFED1207693060 /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = 588B17EA28008458E0E486D6 /* Assets.xcassets */; };
 		192405372B38032B0EB041A5 /* LunaWidgets.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = 55E9D38C4309E382E7B42369 /* LunaWidgets.appex */; settings = {ATTRIBUTES = (CodeSignOnCopy, RemoveHeadersOnCopy, ); }; };
@@ -30,7 +31,9 @@
 		46732C2D42DFC4DFA9D73052 /* SessionEditorSheet.swift in Sources */ = {isa = PBXBuildFile; fileRef = CED2A83BBD7EF10EDC0A9C38 /* SessionEditorSheet.swift */; };
 		4938B4BE4B3401E67E16D065 /* NightInsightsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = BC4BB97776BFEE1F5C7C0E61 /* NightInsightsView.swift */; };
 		4BB2848F86B077BC42594465 /* CloudShareSheet.swift in Sources */ = {isa = PBXBuildFile; fileRef = BA5C12C2486EB7D53163F32F /* CloudShareSheet.swift */; };
+		56A8CE27E02A1497ED022F20 /* Sparkle in Frameworks */ = {isa = PBXBuildFile; productRef = EADEDC497705EB6BF6BB2CEA /* Sparkle */; };
 		5B7FE1C6748EBD559735CF83 /* LunaWatchWidgets.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = 742807A2B95FB9969E766059 /* LunaWatchWidgets.appex */; settings = {ATTRIBUTES = (CodeSignOnCopy, RemoveHeadersOnCopy, ); }; };
+		5ED8DE94C3B8B380438B87AB /* LunaMacUpdater.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8530ADFDE429A87D22FB0268 /* LunaMacUpdater.swift */; };
 		6BEFA102A0922A5F76FE85E9 /* SleepLiveActivity.swift in Sources */ = {isa = PBXBuildFile; fileRef = 37F331DD13B2D0165F6465B1 /* SleepLiveActivity.swift */; };
 		6E039BBFFCBE19CBB220C5DC /* LunaWidgetsBundle.swift in Sources */ = {isa = PBXBuildFile; fileRef = 16EE50FA94B5FE81252B9576 /* LunaWidgetsBundle.swift */; };
 		721A5AC4E41AB287A8ADA53B /* WakeWindowBar.swift in Sources */ = {isa = PBXBuildFile; fileRef = F9AF235AEF7AF8010962EC3B /* WakeWindowBar.swift */; };
@@ -45,6 +48,7 @@
 		A1E161F4B8CBBE12034C450F /* LunaWatchApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = B2A3D0BD0DE36B6299309116 /* LunaWatchApp.swift */; };
 		A3E15A972730BFC3E3923350 /* LunaStorage in Frameworks */ = {isa = PBXBuildFile; productRef = 83AFBD536CF2C90A036AD498 /* LunaStorage */; };
 		A6981A702CDC0A1F395D36FF /* WakeWindowBar.swift in Sources */ = {isa = PBXBuildFile; fileRef = F9AF235AEF7AF8010962EC3B /* WakeWindowBar.swift */; };
+		A92E267347F4E811CC66C6B0 /* LunaMacUpdater.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8530ADFDE429A87D22FB0268 /* LunaMacUpdater.swift */; };
 		AAB283246EB47FAD9931107C /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = 6DEDE4EE76D685F6D1FCAA66 /* Assets.xcassets */; };
 		B5ED1B6C52AC29BF34B68881 /* LunaTheme.swift in Sources */ = {isa = PBXBuildFile; fileRef = AF7DAD9EBEB424BC7E2BE582 /* LunaTheme.swift */; };
 		B95140A3322BE393A3FC0BD0 /* TodayView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1F20233BBAB0CB07FC9545E0 /* TodayView.swift */; };
@@ -131,6 +135,7 @@
 		1F20233BBAB0CB07FC9545E0 /* TodayView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TodayView.swift; sourceTree = "<group>"; };
 		249C3F17E5407FCBA0606F7B /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
 		27A68064F8C8C51D9C20D568 /* LunaWatchWidgetsBundle.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LunaWatchWidgetsBundle.swift; sourceTree = "<group>"; };
+		354B2CB84EFF181FE32AFA98 /* LunaIcon.icon */ = {isa = PBXFileReference; lastKnownFileType = wrapper.icon; path = LunaIcon.icon; sourceTree = "<group>"; };
 		37F331DD13B2D0165F6465B1 /* SleepLiveActivity.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SleepLiveActivity.swift; sourceTree = "<group>"; };
 		3E52CFEBA15937725616C2E4 /* OnboardingView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = OnboardingView.swift; sourceTree = "<group>"; };
 		3E9F4110B128FE934DE3AA01 /* LiveActivityManager.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LiveActivityManager.swift; sourceTree = "<group>"; };
@@ -142,6 +147,7 @@
 		6DEDE4EE76D685F6D1FCAA66 /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
 		742807A2B95FB9969E766059 /* LunaWatchWidgets.appex */ = {isa = PBXFileReference; explicitFileType = "wrapper.app-extension"; includeInIndex = 0; path = LunaWatchWidgets.appex; sourceTree = BUILT_PRODUCTS_DIR; };
 		83CFA2870B624C05F316B11C /* WatchRootView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WatchRootView.swift; sourceTree = "<group>"; };
+		8530ADFDE429A87D22FB0268 /* LunaMacUpdater.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LunaMacUpdater.swift; sourceTree = "<group>"; };
 		8A8C552DEA98DEB7BAC7C54B /* DaysView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DaysView.swift; sourceTree = "<group>"; };
 		9D64CE4994F5B99164D50F87 /* SleepIntents.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SleepIntents.swift; sourceTree = "<group>"; };
 		A62E379C4F6389A76DF52003 /* SweetSpotWidget.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SweetSpotWidget.swift; sourceTree = "<group>"; };
@@ -203,6 +209,7 @@
 			files = (
 				2CED3AE29DF8516BEB2E7345 /* LunaCore in Frameworks */,
 				C80160DD88B3176CD469F1D5 /* LunaStorage in Frameworks */,
+				56A8CE27E02A1497ED022F20 /* Sparkle in Frameworks */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -245,6 +252,7 @@
 			isa = PBXGroup;
 			children = (
 				5DF1C03D0705DD802A09573B /* Assets.xcassets */,
+				354B2CB84EFF181FE32AFA98 /* LunaIcon.icon */,
 			);
 			path = macOS;
 			sourceTree = "<group>";
@@ -343,6 +351,7 @@
 			children = (
 				BA5C12C2486EB7D53163F32F /* CloudShareSheet.swift */,
 				3E9F4110B128FE934DE3AA01 /* LiveActivityManager.swift */,
+				8530ADFDE429A87D22FB0268 /* LunaMacUpdater.swift */,
 				B35F639D6609821AF531DCE1 /* SweetSpotNotificationScheduler.swift */,
 			);
 			path = Services;
@@ -465,6 +474,7 @@
 			packageProductDependencies = (
 				220A9C1B912AAFAF98D2D612 /* LunaCore */,
 				63E1EB01A16C6D3D5A1DF011 /* LunaStorage */,
+				EADEDC497705EB6BF6BB2CEA /* Sparkle */,
 			);
 			productName = LunaMac;
 			productReference = E5AF5A2F780F7663CD8E02E7 /* LunaMac.app */;
@@ -577,6 +587,7 @@
 			mainGroup = BCE224A24DD6FDE472019650;
 			minimizedProjectReferenceProxies = 1;
 			packageReferences = (
+				5D19E82BEC17C95C4BB3147F /* XCRemoteSwiftPackageReference "Sparkle" */,
 				F2EFE5926D15A84B7A2BC680 /* XCLocalSwiftPackageReference "Packages/LunaKit" */,
 			);
 			preferredProjectObjectVersion = 77;
@@ -607,6 +618,7 @@
 			buildActionMask = 2147483647;
 			files = (
 				C28E1AAC2C681AE9DDEAF41C /* Assets.xcassets in Resources */,
+				126416449318A657A178C76F /* LunaIcon.icon in Resources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -655,6 +667,7 @@
 				1B3D60F2982BF1035CFA748E /* DaysView.swift in Sources */,
 				1E0E4C19AE7C8B14D088693E /* LiveActivityManager.swift in Sources */,
 				E45CB8ECD25BB554E37BEAE2 /* LunaApp.swift in Sources */,
+				5ED8DE94C3B8B380438B87AB /* LunaMacUpdater.swift in Sources */,
 				B5ED1B6C52AC29BF34B68881 /* LunaTheme.swift in Sources */,
 				4938B4BE4B3401E67E16D065 /* NightInsightsView.swift in Sources */,
 				1B7C2D429E163F8722DB5BA4 /* OnboardingView.swift in Sources */,
@@ -677,6 +690,7 @@
 				D5CF878D2E36BBD0799FAE0E /* DaysView.swift in Sources */,
 				DB3A24A907DFA6BF23CB9AB9 /* LiveActivityManager.swift in Sources */,
 				43FF18898E9A12D82BA1609C /* LunaApp.swift in Sources */,
+				A92E267347F4E811CC66C6B0 /* LunaMacUpdater.swift in Sources */,
 				872B42332C03D37A3AA7F07D /* LunaTheme.swift in Sources */,
 				3B57E03DB0E600B7F218E4DB /* NightInsightsView.swift in Sources */,
 				CEA2AC958CF5A7C77492FC5D /* OnboardingView.swift in Sources */,
@@ -860,7 +874,7 @@
 		987A7BF23218EA1033BD87F8 /* Debug */ = {
 			isa = XCBuildConfiguration;
 			buildSettings = {
-				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				ASSETCATALOG_COMPILER_APPICON_NAME = LunaIcon;
 				CODE_SIGN_ENTITLEMENTS = Config/Entitlements/LunaMac.entitlements;
 				COMBINE_HIDPI_IMAGES = YES;
 				ENABLE_HARDENED_RUNTIME = YES;
@@ -1034,7 +1048,7 @@
 		EA540C5A23A1A790111DC28C /* Release */ = {
 			isa = XCBuildConfiguration;
 			buildSettings = {
-				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				ASSETCATALOG_COMPILER_APPICON_NAME = LunaIcon;
 				CODE_SIGN_ENTITLEMENTS = Config/Entitlements/LunaMac.entitlements;
 				COMBINE_HIDPI_IMAGES = YES;
 				ENABLE_HARDENED_RUNTIME = YES;
@@ -1137,6 +1151,17 @@
 		};
 /* End XCLocalSwiftPackageReference section */
 
+/* Begin XCRemoteSwiftPackageReference section */
+		5D19E82BEC17C95C4BB3147F /* XCRemoteSwiftPackageReference "Sparkle" */ = {
+			isa = XCRemoteSwiftPackageReference;
+			repositoryURL = "https://github.com/sparkle-project/Sparkle";
+			requirement = {
+				kind = upToNextMajorVersion;
+				minimumVersion = 2.6.0;
+			};
+		};
+/* End XCRemoteSwiftPackageReference section */
+
 /* Begin XCSwiftPackageProductDependency section */
 		00947DC968181788D6897A8C /* LunaStorage */ = {
 			isa = XCSwiftPackageProductDependency;
@@ -1177,6 +1202,11 @@
 		9AC487911A9A76D72AAF7B5C /* LunaCore */ = {
 			isa = XCSwiftPackageProductDependency;
 			productName = LunaCore;
+		};
+		EADEDC497705EB6BF6BB2CEA /* Sparkle */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = 5D19E82BEC17C95C4BB3147F /* XCRemoteSwiftPackageReference "Sparkle" */;
+			productName = Sparkle;
 		};
 /* End XCSwiftPackageProductDependency section */
 	};

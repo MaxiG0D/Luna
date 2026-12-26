@@ -19,6 +19,9 @@ settings:
 packages:
   LunaKit:
     path: Packages/LunaKit
+  Sparkle:
+    url: https://github.com/sparkle-project/Sparkle
+    from: 2.6.0
 
 targets:
   Luna:
@@ -53,6 +56,7 @@ targets:
         CFBundleDisplayName: Luna
         CKSharingSupported: true
         NSSupportsLiveActivities: true
+        NSSupportsLiveActivitiesFrequentUpdates: true
         UIBackgroundModes:
           - remote-notification
         UILaunchScreen: {}
@@ -81,9 +85,10 @@ targets:
       - path: Sources/LunaApp
       - path: Sources/LunaIntents
       - path: Resources/macOS/Assets.xcassets
+      - path: Resources/macOS/LunaIcon.icon
     settings:
       base:
-        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
+        ASSETCATALOG_COMPILER_APPICON_NAME: LunaIcon
         PRODUCT_NAME: Luna
         PRODUCT_BUNDLE_IDENTIFIER: com.maxgariepy.luna
         CODE_SIGN_ENTITLEMENTS: Config/Entitlements/LunaMac.entitlements
@@ -95,11 +100,16 @@ targets:
         CFBundleDisplayName: Luna
         CKSharingSupported: true
         LSApplicationCategoryType: public.app-category.healthcare-fitness
+        SUEnableInstallerLauncherService: true
+        SUFeedURL: https://github.com/MaxiG0D/Luna-Releases/releases/latest/download/appcast.xml
+        SUPublicEDKey: wRWp2jYZVGnS3qHkM8SLcy9Oq0EFFSlG3PHKj3/SODY=
     dependencies:
       - package: LunaKit
         product: LunaCore
       - package: LunaKit
         product: LunaStorage
+      - package: Sparkle
+        product: Sparkle
 
   LunaWidgets:
     type: app-extension

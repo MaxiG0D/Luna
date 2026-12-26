@@ -362,16 +362,9 @@ struct TodayView: View {
                   .fill(session.isActive ? LunaColors.warm : (session.kind == .night ? LunaColors.night : LunaColors.nap))
                   .frame(width: 8, height: 8)
 
-                VStack(alignment: .leading, spacing: 2) {
-                  Text(item.title)
-                    .font(.subheadline.weight(.medium))
-                    .foregroundStyle(LunaColors.ink)
-                  if !session.wakeTags.isEmpty {
-                    Text(session.wakeTags.map(\.displayName).joined(separator: " · "))
-                      .font(.caption2)
-                      .foregroundStyle(LunaColors.inkTertiary)
-                  }
-                }
+                Text(item.title)
+                  .font(.subheadline.weight(.medium))
+                  .foregroundStyle(LunaColors.ink)
 
                 Spacer()
 

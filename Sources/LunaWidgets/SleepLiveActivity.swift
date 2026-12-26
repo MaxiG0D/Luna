@@ -10,14 +10,12 @@ struct SleepLiveActivity: Widget {
   private let twilightNavy = Color(red: 17 / 255, green: 21 / 255, blue: 31 / 255)
   private let moonGold = Color(red: 240 / 255, green: 166 / 255, blue: 113 / 255)
   private let deepApricot = Color(red: 212 / 255, green: 126 / 255, blue: 77 / 255)
-  private let napGlow = Color(red: 110 / 255, green: 168 / 255, blue: 189 / 255)
-  private let nightGlow = Color(red: 99 / 255, green: 130 / 255, blue: 184 / 255)
   private let ivory = Color(red: 244 / 255, green: 241 / 255, blue: 236 / 255)
   private let darkEspresso = Color(red: 24 / 255, green: 15 / 255, blue: 10 / 255)
 
   var body: some WidgetConfiguration {
     ActivityConfiguration(for: SleepLiveActivityAttributes.self) { context in
-      lockScreenBanner(context: context)
+      SleepLockScreenView(context: context)
         .activityBackgroundTint(twilightNavy)
         .activitySystemActionForegroundColor(ivory)
     } dynamicIsland: { context in
@@ -92,9 +90,72 @@ struct SleepLiveActivity: Widget {
           .foregroundStyle(moonGold)
       }
     }
+    .supplementalActivityFamilies([.small])
   }
 
-  private func lockScreenBanner(context: ActivityViewContext<SleepLiveActivityAttributes>) -> some View {
+  private func subtitleText(for state: SleepLiveActivityAttributes.ContentState) -> String {
+    if let wakeBy = state.recommendedWakeBy {
+      return "Since \(SleepFormatting.compactTime(state.startDate)) · Cap \(SleepFormatting.compactTime(wakeBy))"
+    }
+    return "Since \(SleepFormatting.compactTime(state.startDate))"
+  }
+}
+
+private struct SleepLockScreenView: View {
+  @Environment(\.activityFamily) private var activityFamily
+  let context: ActivityViewContext<SleepLiveActivityAttributes>
+
+  private let twilightNavy = Color(red: 17 / 255, green: 21 / 255, blue: 31 / 255)
+  private let moonGold = Color(red: 240 / 255, green: 166 / 255, blue: 113 / 255)
+  private let deepApricot = Color(red: 212 / 255, green: 126 / 255, blue: 77 / 255)
+  private let napGlow = Color(red: 110 / 255, green: 168 / 255, blue: 189 / 255)
+  private let nightGlow = Color(red: 99 / 255, green: 130 / 255, blue: 184 / 255)
+  private let ivory = Color(red: 244 / 255, green: 241 / 255, blue: 236 / 255)
+  private let darkEspresso = Color(red: 24 / 255, green: 15 / 255, blue: 10 / 255)
+
+  var body: some View {
+    if activityFamily == .small {
+      compactBanner
+    } else {
+      fullBanner
+    }
+  }
+
+  private var compactBanner: some View {
+    HStack(spacing: 8) {
+      Image("LunaMoonBadge")
+        .resizable()
+        .scaledToFill()
+        .frame(width: 28, height: 28)
+        .clipShape(Circle())
+        .overlay(Circle().stroke(moonGold.opacity(0.45), lineWidth: 1))
+
+      VStack(alignment: .leading, spacing: 1) {
+        Text(context.state.label)
+          .font(.caption2.weight(.semibold))
+          .foregroundStyle(moonGold)
+          .lineLimit(1)
+        Text(context.attributes.babyName)
+          .font(.caption2)
+          .foregroundStyle(ivory.opacity(0.8))
+          .lineLimit(1)
+      }
+
+      Spacer(minLength: 4)
+
+      Text(context.state.startDate, style: .timer)
+        .font(.headline.bold())
+        .foregroundStyle(ivory)
+        .monospacedDigit()
+        .multilineTextAlignment(.trailing)
+        .lineLimit(1)
+        .minimumScaleFactor(0.75)
+    }
+    .padding(.horizontal, 12)
+    .padding(.vertical, 8)
+  }
+
+  private var fullBanner: some View {
     let trailingGlow = context.state.isNight ? nightGlow : napGlow
 
     return ZStack {
@@ -204,13 +265,6 @@ struct SleepLiveActivity: Widget {
       .padding(.horizontal, 16)
       .padding(.vertical, 14)
     }
-  }
-
-  private func subtitleText(for state: SleepLiveActivityAttributes.ContentState) -> String {
-    if let wakeBy = state.recommendedWakeBy {
-      return "Since \(SleepFormatting.compactTime(state.startDate)) · Cap \(SleepFormatting.compactTime(wakeBy))"
-    }
-    return "Since \(SleepFormatting.compactTime(state.startDate))"
   }
 }
 #endif

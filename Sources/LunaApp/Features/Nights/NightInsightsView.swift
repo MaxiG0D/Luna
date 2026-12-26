@@ -41,10 +41,6 @@ struct NightInsightsView: View {
               daytimeBalanceCard(report)
             }
           }
-
-          if !report.topWakeTags.isEmpty {
-            wakeTagsCard(report.topWakeTags)
-          }
         }
       }
       .padding(16)
@@ -296,36 +292,6 @@ struct NightInsightsView: View {
       return "\(day) day · \(SleepFormatting.duration(minutes: ww)) WW"
     }
     return "\(day) day"
-  }
-
-  private func wakeTagsCard(_ tags: [WakeTagFrequency]) -> some View {
-    VStack(alignment: .leading, spacing: 10) {
-      Text("Frequent Wake Tags")
-        .font(.subheadline.weight(.semibold))
-        .foregroundStyle(LunaColors.ink)
-
-      LazyVGrid(columns: [GridItem(.adaptive(minimum: 110), spacing: 8)], spacing: 8) {
-        ForEach(tags) { item in
-          HStack(spacing: 6) {
-            Image(systemName: item.tag.systemImage)
-              .font(.caption2)
-              .foregroundStyle(LunaColors.warm)
-            Text(item.tag.displayName)
-              .font(.caption.weight(.medium))
-              .foregroundStyle(LunaColors.ink)
-            Spacer()
-            Text("\(item.count)")
-              .font(.caption2.weight(.semibold))
-              .foregroundStyle(LunaColors.inkSecondary)
-              .monospacedDigit()
-          }
-          .padding(.horizontal, 10)
-          .padding(.vertical, 8)
-          .background(RoundedRectangle(cornerRadius: 10, style: .continuous).fill(LunaColors.surfaceSubtle))
-        }
-      }
-    }
-    .lunaCard(padding: 16)
   }
 
   private func stretchDeltaText(_ delta: Int) -> String {

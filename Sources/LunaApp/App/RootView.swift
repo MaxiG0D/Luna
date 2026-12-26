@@ -175,7 +175,7 @@ struct RootView: View {
         }
       }
     }
-    .tabViewStyle(.sidebarAdaptable)
+    .tabViewStyle(.tabBarOnly)
     .tint(LunaColors.warm)
 
     #if os(iOS)

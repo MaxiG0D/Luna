@@ -22,5 +22,10 @@
 	<true/>
 	<key>com.apple.security.network.client</key>
 	<true/>
+	<key>com.apple.security.temporary-exception.mach-lookup.global-name</key>
+	<array>
+		<string>com.maxgariepy.luna-spks</string>
+		<string>com.maxgariepy.luna-spki</string>
+	</array>
 </dict>
 </plist>

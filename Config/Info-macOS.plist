@@ -24,5 +24,11 @@
 	<true/>
 	<key>LSApplicationCategoryType</key>
 	<string>public.app-category.healthcare-fitness</string>
+	<key>SUEnableInstallerLauncherService</key>
+	<true/>
+	<key>SUFeedURL</key>
+	<string>https://github.com/MaxiG0D/Luna-Releases/releases/latest/download/appcast.xml</string>
+	<key>SUPublicEDKey</key>
+	<string>wRWp2jYZVGnS3qHkM8SLcy9Oq0EFFSlG3PHKj3/SODY=</string>
 </dict>
 </plist>
