@@ -40,9 +40,22 @@ struct RootView: View {
     )
   }
 
+  private var primaryBaby: BabyProfile? {
+    guard !babies.isEmpty else { return nil }
+    let countsByBaby = Dictionary(grouping: sessionRows, by: \.babyID).mapValues(\.count)
+    return babies.max { lhs, rhs in
+      let lhsCount = countsByBaby[lhs.id, default: 0]
+      let rhsCount = countsByBaby[rhs.id, default: 0]
+      if lhsCount != rhsCount {
+        return lhsCount < rhsCount
+      }
+      return lhs.updatedAt > rhs.updatedAt
+    }
+  }
+
   var body: some View {
     Group {
-      if let babyRow = babies.first {
+      if let babyRow = primaryBaby {
         mainInterface(babyRow: babyRow)
       } else {
         OnboardingView { profile, csvURL in
@@ -212,7 +225,7 @@ struct RootView: View {
   }
 
   private func reconcileSideEffects() {
-    guard let babyRow = babies.first else { return }
+    guard let babyRow = primaryBaby else { return }
     let baby = babyRow.toCore()
     let sessions = sessionRows.filter { $0.babyID == baby.id }.map { $0.toCore() }
     let prediction = SweetSpotEngine.predict(for: baby, sessions: sessions, now: .now)

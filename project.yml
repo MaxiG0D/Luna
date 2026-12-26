@@ -27,8 +27,10 @@ targets:
     sources:
       - path: Sources/LunaApp
       - path: Sources/LunaIntents
+      - path: Resources/iOS/Assets.xcassets
     settings:
       base:
+        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
         PRODUCT_NAME: Luna
         PRODUCT_BUNDLE_IDENTIFIER: com.maxgariepy.luna
         CODE_SIGN_ENTITLEMENTS: Config/Entitlements/Luna.entitlements
@@ -78,8 +80,10 @@ targets:
     sources:
       - path: Sources/LunaApp
       - path: Sources/LunaIntents
+      - path: Resources/macOS/Assets.xcassets
     settings:
       base:
+        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
         PRODUCT_NAME: Luna
         PRODUCT_BUNDLE_IDENTIFIER: com.maxgariepy.luna
         CODE_SIGN_ENTITLEMENTS: Config/Entitlements/LunaMac.entitlements
@@ -129,8 +133,10 @@ targets:
     sources:
       - path: Sources/LunaWatch
       - path: Sources/LunaIntents
+      - path: Resources/watchOS/Assets.xcassets
     settings:
       base:
+        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
         PRODUCT_NAME: LunaWatch
         PRODUCT_BUNDLE_IDENTIFIER: com.maxgariepy.luna.watchkitapp
         CODE_SIGN_ENTITLEMENTS: Config/Entitlements/LunaWatch.entitlements

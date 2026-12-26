@@ -8,6 +8,7 @@
 
 /* Begin PBXBuildFile section */
 		136EC6551C940EF3D07D8B9C /* LunaWatch.app in Embed Watch Content */ = {isa = PBXBuildFile; fileRef = F923379C216B30833E06A3D7 /* LunaWatch.app */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
+		16D396BC92EFED1207693060 /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = 588B17EA28008458E0E486D6 /* Assets.xcassets */; };
 		192405372B38032B0EB041A5 /* LunaWidgets.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = 55E9D38C4309E382E7B42369 /* LunaWidgets.appex */; settings = {ATTRIBUTES = (CodeSignOnCopy, RemoveHeadersOnCopy, ); }; };
 		1B3D60F2982BF1035CFA748E /* DaysView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8A8C552DEA98DEB7BAC7C54B /* DaysView.swift */; };
 		1B7C2D429E163F8722DB5BA4 /* OnboardingView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3E52CFEBA15937725616C2E4 /* OnboardingView.swift */; };
@@ -43,8 +44,10 @@
 		A1E161F4B8CBBE12034C450F /* LunaWatchApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = B2A3D0BD0DE36B6299309116 /* LunaWatchApp.swift */; };
 		A3E15A972730BFC3E3923350 /* LunaStorage in Frameworks */ = {isa = PBXBuildFile; productRef = 83AFBD536CF2C90A036AD498 /* LunaStorage */; };
 		A6981A702CDC0A1F395D36FF /* WakeWindowBar.swift in Sources */ = {isa = PBXBuildFile; fileRef = F9AF235AEF7AF8010962EC3B /* WakeWindowBar.swift */; };
+		AAB283246EB47FAD9931107C /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = 6DEDE4EE76D685F6D1FCAA66 /* Assets.xcassets */; };
 		B5ED1B6C52AC29BF34B68881 /* LunaTheme.swift in Sources */ = {isa = PBXBuildFile; fileRef = AF7DAD9EBEB424BC7E2BE582 /* LunaTheme.swift */; };
 		B95140A3322BE393A3FC0BD0 /* TodayView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1F20233BBAB0CB07FC9545E0 /* TodayView.swift */; };
+		C28E1AAC2C681AE9DDEAF41C /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = 5DF1C03D0705DD802A09573B /* Assets.xcassets */; };
 		C383AD54FC83192F4540938D /* RootView.swift in Sources */ = {isa = PBXBuildFile; fileRef = A92C8CD8FF6D07C5B9137BB8 /* RootView.swift */; };
 		C80160DD88B3176CD469F1D5 /* LunaStorage in Frameworks */ = {isa = PBXBuildFile; productRef = 63E1EB01A16C6D3D5A1DF011 /* LunaStorage */; };
 		CBADAD1F9AD3947F3B4B4F0C /* LunaStorage in Frameworks */ = {isa = PBXBuildFile; productRef = 00947DC968181788D6897A8C /* LunaStorage */; };
@@ -130,8 +133,11 @@
 		3E52CFEBA15937725616C2E4 /* OnboardingView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = OnboardingView.swift; sourceTree = "<group>"; };
 		3E9F4110B128FE934DE3AA01 /* LiveActivityManager.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LiveActivityManager.swift; sourceTree = "<group>"; };
 		55E9D38C4309E382E7B42369 /* LunaWidgets.appex */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = "wrapper.app-extension"; path = LunaWidgets.appex; sourceTree = BUILT_PRODUCTS_DIR; };
+		588B17EA28008458E0E486D6 /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
+		5DF1C03D0705DD802A09573B /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
 		65C456F30939AA2A8F8E3D61 /* SettingsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SettingsView.swift; sourceTree = "<group>"; };
 		6742AC6B718C29CAA6327C45 /* LunaWidgetProvider.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LunaWidgetProvider.swift; sourceTree = "<group>"; };
+		6DEDE4EE76D685F6D1FCAA66 /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
 		742807A2B95FB9969E766059 /* LunaWatchWidgets.appex */ = {isa = PBXFileReference; explicitFileType = "wrapper.app-extension"; includeInIndex = 0; path = LunaWatchWidgets.appex; sourceTree = BUILT_PRODUCTS_DIR; };
 		83CFA2870B624C05F316B11C /* WatchRootView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WatchRootView.swift; sourceTree = "<group>"; };
 		8A8C552DEA98DEB7BAC7C54B /* DaysView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DaysView.swift; sourceTree = "<group>"; };
@@ -222,6 +228,24 @@
 			name = Products;
 			sourceTree = "<group>";
 		};
+		122D5369534009A135C893AD /* Resources */ = {
+			isa = PBXGroup;
+			children = (
+				EC6391D262E99D3A9161C4F5 /* iOS */,
+				1708024B74AC178D2D69E17B /* macOS */,
+				57CB3C582559E8E25EDFEAFD /* watchOS */,
+			);
+			path = Resources;
+			sourceTree = "<group>";
+		};
+		1708024B74AC178D2D69E17B /* macOS */ = {
+			isa = PBXGroup;
+			children = (
+				5DF1C03D0705DD802A09573B /* Assets.xcassets */,
+			);
+			path = macOS;
+			sourceTree = "<group>";
+		};
 		3340032AFB3D9AC0E0CB9415 /* Theme */ = {
 			isa = PBXGroup;
 			children = (
@@ -268,6 +292,14 @@
 			path = Sources;
 			sourceTree = "<group>";
 		};
+		57CB3C582559E8E25EDFEAFD /* watchOS */ = {
+			isa = PBXGroup;
+			children = (
+				588B17EA28008458E0E486D6 /* Assets.xcassets */,
+			);
+			path = watchOS;
+			sourceTree = "<group>";
+		};
 		8F649F00A725512F7B4B6973 /* Today */ = {
 			isa = PBXGroup;
 			children = (
@@ -281,6 +313,7 @@
 			isa = PBXGroup;
 			children = (
 				E2F2FEB1FE00AF2E89C09804 /* Packages */,
+				122D5369534009A135C893AD /* Resources */,
 				52B6F07583DF410C8F6C272F /* Sources */,
 				0E258EAC185F83A209546F0A /* Products */,
 			);
@@ -332,6 +365,14 @@
 			path = Features;
 			sourceTree = "<group>";
 		};
+		EC6391D262E99D3A9161C4F5 /* iOS */ = {
+			isa = PBXGroup;
+			children = (
+				6DEDE4EE76D685F6D1FCAA66 /* Assets.xcassets */,
+			);
+			path = iOS;
+			sourceTree = "<group>";
+		};
 		ECAA587AAA7F60753292C271 /* LunaWatchWidgets */ = {
 			isa = PBXGroup;
 			children = (
@@ -379,6 +420,7 @@
 			buildConfigurationList = 67AD3055BB622ADEB25AA922 /* Build configuration list for PBXNativeTarget "LunaWatch" */;
 			buildPhases = (
 				0074B6BD851D79A617631EFB /* Sources */,
+				8742B54A434EBC71DB1186CB /* Resources */,
 				1B77FB904326F37F2005EAD0 /* Frameworks */,
 				BC0BF3D75CABDCF5338D15E1 /* Embed Foundation Extensions */,
 			);
@@ -401,6 +443,7 @@
 			buildConfigurationList = 4683251F03AB5C5F6297D339 /* Build configuration list for PBXNativeTarget "LunaMac" */;
 			buildPhases = (
 				387B6A2C1372BAB1D6FBF28F /* Sources */,
+				4E8410A1CC3B439648F991C2 /* Resources */,
 				CF2A1C977F1165A7B0A7FC49 /* Frameworks */,
 			);
 			buildRules = (
@@ -441,6 +484,7 @@
 			buildConfigurationList = 402FB2144CA133517A0F616E /* Build configuration list for PBXNativeTarget "Luna" */;
 			buildPhases = (
 				52D303B0782F30C5862FA0FC /* Sources */,
+				D18FBD20BFCC381C6C6B544C /* Resources */,
 				10B8E8A0858A53041D4D9C80 /* Frameworks */,
 				C056C5B0A1C37CF562DDA802 /* Embed Foundation Extensions */,
 				7A0125B2815B530F1C1A8F8C /* Embed Watch Content */,
@@ -536,6 +580,33 @@
 			);
 		};
 /* End PBXProject section */
+
+/* Begin PBXResourcesBuildPhase section */
+		4E8410A1CC3B439648F991C2 /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				C28E1AAC2C681AE9DDEAF41C /* Assets.xcassets in Resources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		8742B54A434EBC71DB1186CB /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				16D396BC92EFED1207693060 /* Assets.xcassets in Resources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		D18FBD20BFCC381C6C6B544C /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				AAB283246EB47FAD9931107C /* Assets.xcassets in Resources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXResourcesBuildPhase section */
 
 /* Begin PBXSourcesBuildPhase section */
 		0074B6BD851D79A617631EFB /* Sources */ = {

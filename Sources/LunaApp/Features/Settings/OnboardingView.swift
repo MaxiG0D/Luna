@@ -112,6 +112,12 @@ struct OnboardingView: View {
             }
             .buttonStyle(.plain)
             .padding(.top, 8)
+
+            Text("Joining a partner? Don't create a new profile — just tap the iCloud invite link they send you.")
+              .font(.footnote)
+              .foregroundStyle(LunaColors.inkSecondary)
+              .multilineTextAlignment(.center)
+              .frame(maxWidth: .infinity)
           }
           .padding(24)
           .frame(maxWidth: 460)
