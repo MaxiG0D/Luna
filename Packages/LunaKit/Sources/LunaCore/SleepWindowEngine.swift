@@ -126,7 +126,15 @@ public struct SleepWindowPrediction: Sendable, Equatable {
 
 public enum SleepWindowEngine {
   public static let minimumShortNapThresholdMinutes = 45
+  public static let minimumCountedNapMinutes = 20
+  public static let earliestBedtimeBufferMinutes = 75
   public static let defaultDayWakeStartHour = 5
+
+  private static func shortNapTrimMinutes(forNapDurationMinutes minutes: Int) -> Int {
+    guard minutes > 0 && minutes < minimumShortNapThresholdMinutes else { return 0 }
+    let rawTrim = Double(minimumShortNapThresholdMinutes - minutes) * 0.6
+    return min(20, max(5, Int(rawTrim.rounded())))
+  }
 
   public static func baseline(forAgeMonths months: Int) -> AgeSleepBaseline {
     switch months {
@@ -244,22 +252,25 @@ public enum SleepWindowEngine {
 
     let dayStart = calendar.startOfDay(for: now)
     let morningCutoff = calendar.date(byAdding: .hour, value: defaultDayWakeStartHour, to: dayStart) ?? dayStart
+    let noonCutoff = calendar.date(byAdding: .hour, value: 12, to: dayStart) ?? dayStart
 
     let completedSessions = babySessions.compactMap { session -> (SleepSessionData, Date)? in
-      guard let end = session.endDate, end <= now else { return nil }
+      guard let end = session.endDate, end <= now.addingTimeInterval(5) else { return nil }
       return (session, end)
     }
 
-    // Find today's morning wake boundary (end of last night sleep after 05:00, or start of day).
+    // Find today's morning wake boundary (end of last night sleep between 05:00 and 12:00, or 05:00).
     let morningWakeToday = completedSessions
-      .filter { $0.0.kind == .night && $0.1 >= morningCutoff }
+      .filter { $0.0.kind == .night && $0.1 >= morningCutoff && $0.1 <= noonCutoff }
       .map(\.1)
       .max() ?? morningCutoff
 
     let completedNapsToday = completedSessions
-      .filter { $0.0.kind == .nap && $0.0.startDate >= morningWakeToday && $0.1 <= now }
+      .filter { $0.0.kind == .nap && $0.0.startDate >= morningWakeToday && $0.1 <= now.addingTimeInterval(5) }
       .map(\.0)
 
+    let countedNapsToday = completedNapsToday.filter { $0.durationMinutes(asOf: now) >= minimumCountedNapMinutes }
+    let completedNapSlotCount = countedNapsToday.count
     let todayDaySleepMinutes = completedNapsToday.reduce(0) { $0 + $1.durationMinutes(asOf: now) }
 
     let bedtimeTarget = calendar.date(
@@ -267,6 +278,8 @@ public enum SleepWindowEngine {
       value: profile.bedtimeMinutesFromMidnight,
       to: dayStart
     ) ?? dayStart
+    let earliestBedtime = bedtimeTarget.addingTimeInterval(TimeInterval(-earliestBedtimeBufferMinutes * 60))
+    let maxNapCount = napCount + 2
 
     // Case 1: Baby is currently sleeping.
     if let active = babySessions.last(where: { $0.isActive }) {
@@ -277,7 +290,7 @@ public enum SleepWindowEngine {
       if active.kind == .night {
         activeLabel = "Night"
       } else {
-        let napNumber = completedNapsToday.count + 1
+        let napNumber = completedNapSlotCount + 1
         activeLabel = "Nap \(napNumber)"
         if napNumber >= napCount {
           let finalWW = baseWindows.last ?? 165
@@ -301,7 +314,7 @@ public enum SleepWindowEngine {
       let activeUpcoming: [UpcomingSleepSlot]
       let activeEstimatedBedtime: Date?
       if active.kind == .nap {
-        let activeSlotIndex = completedNapsToday.count
+        let activeSlotIndex = completedNapSlotCount
         let projectedActiveEnd: Date
         if let wakeBy {
           projectedActiveEnd = max(now, wakeBy)
@@ -312,10 +325,11 @@ public enum SleepWindowEngine {
             active.startDate.addingTimeInterval(TimeInterval(expectedDuration * 60))
           )
         }
-        let daySleepAfterActive = todayDaySleepMinutes + max(
+        let projectedActiveDuration = max(
           elapsed,
           Int(projectedActiveEnd.timeIntervalSince(active.startDate) / 60)
         )
+        let daySleepAfterActive = todayDaySleepMinutes + projectedActiveDuration
         let projected = projectRemainingSlots(
           startingAtSlot: activeSlotIndex + 1,
           afterEndTime: projectedActiveEnd,
@@ -325,7 +339,8 @@ public enum SleepWindowEngine {
           offsetMinutes: profile.sweetSpotOffsetMinutes,
           configuredCap: profile.capLastNapMinutes,
           bedtimeTarget: bedtimeTarget,
-          daySleepGoal: daySleepGoal
+          daySleepGoal: daySleepGoal,
+          lastNapDurationMinutes: projectedActiveDuration
         )
         activeUpcoming = projected.slots
         activeEstimatedBedtime = projected.estimatedBedtime
@@ -340,7 +355,7 @@ public enum SleepWindowEngine {
         label: activeLabel,
         kind: active.kind,
         targetNapCount: napCount,
-        completedNapsToday: completedNapsToday.count,
+        completedNapsToday: completedNapSlotCount,
         lastWakeDate: nil,
         awakeMinutes: 0,
         predictedWakeWindowMinutes: 0,
@@ -368,50 +383,57 @@ public enum SleepWindowEngine {
     let lastWake = lastCompleted.1
     let awakeMinutes = max(0, Int(now.timeIntervalSince(lastWake) / 60))
 
-    let slotIndex = min(completedNapsToday.count, napCount)
-    let isBedtime = slotIndex >= napCount
-    let kind: SleepKind = isBedtime ? .night : .nap
-    let label = isBedtime ? "Bedtime" : "Nap \(slotIndex + 1)"
-
-    let baseWindow = baseWindows[min(slotIndex, baseWindows.count - 1)]
-
-    // Blend rolling 10-day personal median wake window for this slot if custom windows aren't forced.
-    var predictedWW = baseWindow
-    var usedSamples = 0
-    if profile.customWakeWindowMinutes == nil {
-      let samples = collectSlotWakeWindowSamples(
-        sessions: completedSessions.map(\.0),
-        slotIndex: slotIndex,
-        daysBack: 10,
-        before: now,
-        calendar: calendar
-      )
-      usedSamples = samples.count
-      if samples.count >= 3, let median = median(samples) {
-        let blended = Int((0.6 * median + 0.4 * Double(baseWindow)).rounded())
-        predictedWW = max(baseWindow - 35, min(baseWindow + 35, blended))
-      }
-    }
-
     // Short-nap adjustment: trim next wake window after a catnap (< 45 min).
-    var shortNapAdjustment = 0
-    if lastSession.kind == .nap {
-      let lastNapMinutes = lastSession.durationMinutes(asOf: now)
-      if lastNapMinutes > 0 && lastNapMinutes < minimumShortNapThresholdMinutes {
-        let rawTrim = Double(minimumShortNapThresholdMinutes - lastNapMinutes) * 0.6
-        shortNapAdjustment = min(20, max(5, Int(rawTrim.rounded())))
-        predictedWW = max(45, predictedWW - shortNapAdjustment)
+    let shortNapAdjustment = lastSession.kind == .nap
+      ? shortNapTrimMinutes(forNapDurationMinutes: lastSession.durationMinutes(asOf: now))
+      : 0
+
+    let completedSessionModels = completedSessions.map(\.0)
+    func computePredictedWW(forSlot slot: Int) -> (minutes: Int, samples: Int) {
+      let baseWindow = baseWindows[min(slot, baseWindows.count - 1)]
+      var ww = baseWindow
+      var samplesCount = 0
+      if profile.customWakeWindowMinutes == nil {
+        let samples = collectSlotWakeWindowSamples(
+          sessions: completedSessionModels,
+          slotIndex: slot,
+          daysBack: 10,
+          before: now,
+          calendar: calendar
+        )
+        samplesCount = samples.count
+        if samples.count >= 3, let median = median(samples) {
+          let blended = Int((0.6 * median + 0.4 * Double(baseWindow)).rounded())
+          ww = max(baseWindow - 35, min(baseWindow + 35, blended))
+        }
+      }
+      if shortNapAdjustment > 0 {
+        ww = max(45, ww - shortNapAdjustment)
+      }
+      ww = max(45, ww + profile.sweetSpotOffsetMinutes)
+      return (ww, samplesCount)
+    }
+
+    var isBedtime = completedNapSlotCount >= napCount
+    if isBedtime {
+      let bedtimeCandidate = computePredictedWW(forSlot: napCount)
+      let candidateBedtime = lastWake.addingTimeInterval(TimeInterval(bedtimeCandidate.minutes * 60))
+      if candidateBedtime < earliestBedtime && completedNapSlotCount < maxNapCount {
+        isBedtime = false
       }
     }
 
-    // Apply user's manual sleep window nudge.
-    predictedWW = max(45, predictedWW + profile.sweetSpotOffsetMinutes)
+    let slotIndex = isBedtime ? napCount : min(completedNapSlotCount, max(0, napCount - 1))
+    let kind: SleepKind = isBedtime ? .night : .nap
+    let label = isBedtime ? "Bedtime" : "Nap \(completedNapSlotCount + 1)"
+
+    let (predictedWW, usedSamples) = computePredictedWW(forSlot: slotIndex)
 
     let windowCenter = lastWake.addingTimeInterval(TimeInterval(predictedWW * 60))
     let windowStart = windowCenter.addingTimeInterval(-5 * 60)
     let windowEnd = windowCenter.addingTimeInterval(10 * 60)
 
-    let isLastNap = !isBedtime && (slotIndex == napCount - 1)
+    let isLastNap = !isBedtime && (completedNapSlotCount >= napCount - 1)
     let finalWW = baseWindows.last ?? 165
     let recommendedCap: Int? = isLastNap
       ? dynamicLastNapCapMinutes(
@@ -429,7 +451,7 @@ public enum SleepWindowEngine {
     var upcoming: [UpcomingSleepSlot] = []
     upcoming.append(
       UpcomingSleepSlot(
-        id: isBedtime ? "bedtime" : "nap-\(slotIndex + 1)",
+        id: isBedtime ? "bedtime" : "nap-\(completedNapSlotCount + 1)",
         label: label,
         kind: kind,
         targetTime: windowCenter,
@@ -441,14 +463,14 @@ public enum SleepWindowEngine {
 
     if !isBedtime {
       let expectedDuration: Int
-      if slotIndex == napCount - 1 {
-        expectedDuration = recommendedCap ?? 45
+      if isLastNap {
+        expectedDuration = recommendedCap ?? (completedNapSlotCount >= napCount ? 30 : 45)
       } else {
         expectedDuration = slotIndex == 0 ? 75 : 65
       }
       let napEnd = windowCenter.addingTimeInterval(TimeInterval(expectedDuration * 60))
       let projected = projectRemainingSlots(
-        startingAtSlot: slotIndex + 1,
+        startingAtSlot: completedNapSlotCount + 1,
         afterEndTime: napEnd,
         priorDaySleepMinutes: todayDaySleepMinutes + expectedDuration,
         napCount: napCount,
@@ -456,7 +478,8 @@ public enum SleepWindowEngine {
         offsetMinutes: profile.sweetSpotOffsetMinutes,
         configuredCap: profile.capLastNapMinutes,
         bedtimeTarget: bedtimeTarget,
-        daySleepGoal: daySleepGoal
+        daySleepGoal: daySleepGoal,
+        lastNapDurationMinutes: expectedDuration
       )
       upcoming.append(contentsOf: projected.slots)
       estimatedBedtime = projected.estimatedBedtime
@@ -468,7 +491,7 @@ public enum SleepWindowEngine {
       label: label,
       kind: kind,
       targetNapCount: napCount,
-      completedNapsToday: completedNapsToday.count,
+      completedNapsToday: completedNapSlotCount,
       lastWakeDate: lastWake,
       awakeMinutes: awakeMinutes,
       predictedWakeWindowMinutes: predictedWW,
@@ -496,34 +519,66 @@ public enum SleepWindowEngine {
     offsetMinutes: Int,
     configuredCap: Int?,
     bedtimeTarget: Date,
-    daySleepGoal: ClosedRange<Int>
+    daySleepGoal: ClosedRange<Int>,
+    lastNapDurationMinutes: Int? = nil
   ) -> (slots: [UpcomingSleepSlot], estimatedBedtime: Date?) {
-    guard startSlot <= napCount else { return ([], nil) }
     let finalWW = baseWindows.last ?? 165
+    let earliestBedtime = bedtimeTarget.addingTimeInterval(TimeInterval(-earliestBedtimeBufferMinutes * 60))
+    let maxNapCount = napCount + 2
     var upcoming: [UpcomingSleepSlot] = []
     var projectedDaySleepMinutes = priorDaySleepMinutes
+    var previousShortNapTrim = lastNapDurationMinutes.map(shortNapTrimMinutes(forNapDurationMinutes:)) ?? 0
     var currentSlot = startSlot
     var cursorEnd = endTime
     var estimatedBedtime: Date?
 
-    while currentSlot <= napCount {
-      let nextWW = baseWindows[min(currentSlot, baseWindows.count - 1)] + offsetMinutes
-      let nextStart = cursorEnd.addingTimeInterval(TimeInterval(max(45, nextWW) * 60))
-
+    while currentSlot <= maxNapCount {
       if currentSlot >= napCount {
+        let bedtimeWW = max(45, finalWW + offsetMinutes - previousShortNapTrim)
+        let candidateBedtime = cursorEnd.addingTimeInterval(TimeInterval(bedtimeWW * 60))
+        if candidateBedtime >= earliestBedtime || currentSlot >= maxNapCount {
+          upcoming.append(
+            UpcomingSleepSlot(
+              id: "bedtime",
+              label: "Bedtime",
+              kind: .night,
+              targetTime: candidateBedtime,
+              suggestedCapMinutes: nil
+            )
+          )
+          estimatedBedtime = candidateBedtime
+          break
+        }
+
+        let napWW = max(45, baseWindows[max(0, napCount - 1)] + offsetMinutes - previousShortNapTrim)
+        let nextStart = cursorEnd.addingTimeInterval(TimeInterval(napWW * 60))
+        let slotCap = dynamicLastNapCapMinutes(
+          configuredCap: configuredCap,
+          napStart: nextStart,
+          finalWakeWindowMinutes: finalWW,
+          bedtimeTarget: bedtimeTarget,
+          priorDaySleepMinutes: projectedDaySleepMinutes,
+          daySleepGoal: daySleepGoal
+        )
         upcoming.append(
           UpcomingSleepSlot(
-            id: "bedtime",
-            label: "Bedtime",
-            kind: .night,
+            id: "nap-\(currentSlot + 1)",
+            label: "Nap \(currentSlot + 1)",
+            kind: .nap,
             targetTime: nextStart,
-            suggestedCapMinutes: nil
+            suggestedCapMinutes: slotCap
           )
         )
-        estimatedBedtime = nextStart
-        break
+        let expectedDuration = slotCap ?? 30
+        previousShortNapTrim = shortNapTrimMinutes(forNapDurationMinutes: expectedDuration)
+        projectedDaySleepMinutes += expectedDuration
+        cursorEnd = nextStart.addingTimeInterval(TimeInterval(expectedDuration * 60))
+        currentSlot += 1
+        continue
       }
 
+      let napWW = max(45, baseWindows[min(currentSlot, baseWindows.count - 1)] + offsetMinutes - previousShortNapTrim)
+      let nextStart = cursorEnd.addingTimeInterval(TimeInterval(napWW * 60))
       let isLastNap = currentSlot == napCount - 1
       let slotCap = isLastNap
         ? dynamicLastNapCapMinutes(
@@ -552,6 +607,7 @@ public enum SleepWindowEngine {
       } else {
         expectedDuration = currentSlot == 0 ? 75 : 65
       }
+      previousShortNapTrim = shortNapTrimMinutes(forNapDurationMinutes: expectedDuration)
       projectedDaySleepMinutes += expectedDuration
       cursorEnd = nextStart.addingTimeInterval(TimeInterval(expectedDuration * 60))
       currentSlot += 1
@@ -600,6 +656,7 @@ public enum SleepWindowEngine {
     var currentSlot = 0
     var previousEnd: Date?
     var previousKind: SleepKind?
+    var previousDurationMinutes: Int?
 
     for session in relevant {
       guard let end = session.endDate else { continue }
@@ -613,14 +670,18 @@ public enum SleepWindowEngine {
               samples.append(gapMinutes)
             }
           } else if prevKind == .nap && session.kind == .nap {
-            currentSlot += 1
-            if currentSlot == slotIndex {
-              samples.append(gapMinutes)
+            if (previousDurationMinutes ?? 0) >= minimumCountedNapMinutes {
+              currentSlot += 1
+              if currentSlot == slotIndex {
+                samples.append(gapMinutes)
+              }
             }
           } else if prevKind == .nap && session.kind == .night {
-            currentSlot += 1
-            if currentSlot == slotIndex {
-              samples.append(gapMinutes)
+            if (previousDurationMinutes ?? 0) >= minimumCountedNapMinutes {
+              currentSlot += 1
+              if currentSlot == slotIndex {
+                samples.append(gapMinutes)
+              }
             }
           }
         }
@@ -634,6 +695,7 @@ public enum SleepWindowEngine {
       }
       previousEnd = end
       previousKind = session.kind
+      previousDurationMinutes = Int(end.timeIntervalSince(session.startDate) / 60)
     }
 
     return samples

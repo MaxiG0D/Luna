@@ -8,8 +8,7 @@ import WidgetKit
 @main
 struct LunaWatchApp: App {
   static let syncController: LunaSyncController = {
-    let db = try! LunaDatabase.makeDatabase(inMemory: false, attachMetadata: true)
-    return LunaSyncController(database: db, enableCloudSync: true)
+    return try! LunaRuntime.sharedSyncController(inMemory: false, enableCloudSync: true)
   }()
 
   init() {

@@ -26,8 +26,7 @@ struct LunaApp: App {
 
   static let syncController: LunaSyncController = {
     let isExporting = CommandLine.arguments.contains("--export-readme-images")
-    let db = try! LunaDatabase.makeDatabase(inMemory: isExporting, attachMetadata: true)
-    return LunaSyncController(database: db, enableCloudSync: !isExporting)
+    return try! LunaRuntime.sharedSyncController(inMemory: isExporting, enableCloudSync: !isExporting)
   }()
 
   init() {
@@ -126,7 +125,7 @@ private struct MacMenuBarView: View {
             .foregroundStyle(.secondary)
             .monospacedDigit()
           Button("End \(prediction.label)") {
-            _ = try? SleepRepository.endActiveSleep(babyID: baby.id, in: syncController.database)
+            _ = try? SleepRepository.endActiveSleep(babyID: baby.id, sessionID: active.id, in: syncController.database)
             WidgetCenter.shared.reloadAllTimelines()
             menuBar.refresh()
           }

@@ -42,6 +42,7 @@ public enum LunaDatabase {
   ) throws -> any DatabaseWriter {
     var configuration = Configuration()
     configuration.foreignKeysEnabled = true
+    configuration.busyMode = .timeout(5.0)
     configuration.prepareDatabase { db in
       if attachMetadata {
         try db.attachMetadatabase(containerIdentifier: containerIdentifier)
@@ -72,6 +73,7 @@ public enum LunaDatabase {
     var configuration = Configuration()
     configuration.readonly = true
     configuration.foreignKeysEnabled = true
+    configuration.busyMode = .timeout(5.0)
     return try DatabasePool(path: targetURL.path(percentEncoded: false), configuration: configuration)
   }
 

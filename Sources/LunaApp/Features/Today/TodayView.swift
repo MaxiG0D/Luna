@@ -5,7 +5,7 @@ struct TodayView: View {
   let baby: BabyProfileData
   let prediction: SleepWindowPrediction?
   let onStartSleep: (SleepKind) -> Void
-  let onEndSleep: () -> Void
+  let onEndSleep: (UUID) -> Void
   let onSaveSession: (SleepSessionData) -> Void
   let onDeleteSession: (UUID) -> Void
   let onQuickNudge: (Int) -> Void
@@ -101,8 +101,12 @@ struct TodayView: View {
         let status: String = {
           if prediction.isActiveSleep && prediction.kind == .night {
             return "Night sleep"
+          } else if prediction.isActiveSleep && prediction.completedNapsToday >= prediction.targetNapCount {
+            return "Bridge nap"
           } else if prediction.isActiveSleep {
             return "\(prediction.label) of \(prediction.targetNapCount)"
+          } else if prediction.kind == .nap && prediction.completedNapsToday >= prediction.targetNapCount {
+            return "Bridge nap"
           } else {
             return "\(min(prediction.completedNapsToday, prediction.targetNapCount)) of \(prediction.targetNapCount) naps"
           }
@@ -183,7 +187,7 @@ struct TodayView: View {
       .monospacedDigit()
 
       Button {
-        onEndSleep()
+        onEndSleep(session.id)
       } label: {
         Label("End \(prediction.label)", systemImage: "sun.max.fill")
           .font(.headline)
@@ -191,6 +195,7 @@ struct TodayView: View {
           .frame(maxWidth: .infinity)
           .padding(.vertical, 14)
           .background(Capsule().fill(LunaColors.warm))
+          .contentShape(Capsule())
       }
       .buttonStyle(.plain)
       .padding(.top, 2)
@@ -274,6 +279,7 @@ struct TodayView: View {
           .frame(maxWidth: .infinity)
           .padding(.vertical, 14)
           .background(Capsule().fill(LunaColors.primaryButtonFill))
+          .contentShape(Capsule())
       }
       .buttonStyle(.plain)
       .padding(.top, 4)
@@ -386,9 +392,13 @@ struct TodayView: View {
     let fillFraction = min(1.0, Double(prediction.todayDaySleepMinutes) / Double(maxGoal))
     let minMarkerFraction = min(1.0, Double(minGoal) / Double(maxGoal))
     let isActiveNap = prediction.isActiveSleep && prediction.kind == .nap
+    let isBridgeNap = prediction.kind == .nap && prediction.completedNapsToday >= prediction.targetNapCount
+    let pillCount = isBridgeNap ? prediction.completedNapsToday + 1 : prediction.targetNapCount
     let napStatus: String = {
       if isActiveNap {
         return "\(prediction.label) active"
+      } else if isBridgeNap {
+        return "Bridge nap added"
       } else if prediction.completedNapsToday >= prediction.targetNapCount {
         return "All naps done"
       } else {
@@ -437,7 +447,7 @@ struct TodayView: View {
           .font(LunaType.rowSub)
           .foregroundStyle(LunaColors.inkSecondary)
         HStack(spacing: 6) {
-          ForEach(0..<prediction.targetNapCount, id: \.self) { idx in
+          ForEach(0..<pillCount, id: \.self) { idx in
             let color: Color = {
               if idx < prediction.completedNapsToday {
                 return LunaColors.nap

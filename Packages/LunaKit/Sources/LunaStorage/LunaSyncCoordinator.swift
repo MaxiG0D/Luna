@@ -94,23 +94,75 @@ public final class LunaSyncController: @unchecked Sendable {
   }
 }
 
+public enum LunaRuntime {
+  private static let lock = NSLock()
+  private nonisolated(unsafe) static var _syncController: LunaSyncController?
+
+  public static func sharedSyncController(
+    inMemory: Bool = false,
+    enableCloudSync: Bool = true
+  ) throws -> LunaSyncController {
+    try lock.withLock {
+      if let existing = _syncController {
+        return existing
+      }
+      let db = try LunaDatabase.makeDatabase(inMemory: inMemory, attachMetadata: true)
+      let controller = LunaSyncController(database: db, enableCloudSync: enableCloudSync)
+      _syncController = controller
+      return controller
+    }
+  }
+
+  public static var existingSyncController: LunaSyncController? {
+    lock.withLock { _syncController }
+  }
+}
+
 public enum SleepRepository {
+  public static func selectPrimaryBaby(
+    babies: [BabyProfile],
+    sessions: [SleepSession]
+  ) -> BabyProfile? {
+    guard !babies.isEmpty else { return nil }
+    if babies.count == 1 {
+      return babies[0]
+    }
+    let countsByBaby = Dictionary(grouping: sessions, by: \.babyID).mapValues(\.count)
+    return babies.max { lhs, rhs in
+      let lhsCount = countsByBaby[lhs.id, default: 0]
+      let rhsCount = countsByBaby[rhs.id, default: 0]
+      if lhsCount != rhsCount {
+        return lhsCount < rhsCount
+      }
+      return lhs.updatedAt > rhs.updatedAt
+    }
+  }
+
   public static func fetchSnapshot(
     from reader: any DatabaseReader,
     now: Date = .now,
     calendar: Calendar = .current
   ) throws -> LunaSnapshot {
     try reader.read { db in
-      let babyRow = try BabyProfile.order { $0.updatedAt.asc() }.fetchOne(db)
-      guard let babyRow else {
+      let babies = try BabyProfile.order { $0.updatedAt.asc() }.fetchAll(db)
+      guard !babies.isEmpty else {
+        return LunaSnapshot(baby: nil, activeSession: nil, prediction: nil, recentReport: nil)
+      }
+      let allSessions = babies.count > 1 ? try SleepSession.order { $0.startDate.asc() }.fetchAll(db) : nil
+      guard let babyRow = selectPrimaryBaby(babies: babies, sessions: allSessions ?? []) else {
         return LunaSnapshot(baby: nil, activeSession: nil, prediction: nil, recentReport: nil)
       }
       let baby = babyRow.toCore()
-      let sessions = try SleepSession
-        .where { $0.babyID.eq(baby.id) }
-        .order { $0.startDate.asc() }
-        .fetchAll(db)
-        .map { $0.toCore() }
+      let sessions: [SleepSessionData]
+      if let allSessions {
+        sessions = allSessions.filter { $0.babyID == baby.id }.map { $0.toCore() }
+      } else {
+        sessions = try SleepSession
+          .where { $0.babyID.eq(baby.id) }
+          .order { $0.startDate.asc() }
+          .fetchAll(db)
+          .map { $0.toCore() }
+      }
 
       let active = sessions.last(where: { $0.isActive })
       let prediction = SleepWindowEngine.predict(for: baby, sessions: sessions, now: now, calendar: calendar)
@@ -152,10 +204,15 @@ public enum SleepRepository {
       let existingOpen = try SleepSession
         .where { $0.babyID.eq(babyID) && $0.endDate.is(nil) }
         .fetchAll(db)
-      for var open in existingOpen {
-        open.endDate = max(open.startDate, startDate)
-        open.updatedAt = startDate
-        try SleepSession.upsert { open }.execute(db)
+      for open in existingOpen {
+        let resolvedEnd = max(open.startDate.addingTimeInterval(1), startDate)
+        try SleepSession
+          .where { $0.id.eq(open.id) }
+          .update {
+            $0.endDate = #bind(resolvedEnd)
+            $0.updatedAt = #bind(startDate)
+          }
+          .execute(db)
       }
       try SleepSession.insert { SleepSession(from: session, updatedAt: startDate) }.execute(db)
     }
@@ -165,25 +222,50 @@ public enum SleepRepository {
   @discardableResult
   public static func endActiveSleep(
     babyID: UUID,
+    sessionID: UUID? = nil,
     at endDate: Date = .now,
     wakeTags: [WakeTag]? = nil,
     in writer: any DatabaseWriter
   ) throws -> SleepSessionData? {
     try writer.write { db in
-      let fetchedActive = try SleepSession
+      var openSessions = try SleepSession
         .where { $0.babyID.eq(babyID) && $0.endDate.is(nil) }
         .order { $0.startDate.desc() }
-        .fetchOne(db)
-      guard var active = fetchedActive else {
+        .fetchAll(db)
+      if let sessionID, !openSessions.contains(where: { $0.id == sessionID }) {
+        let specificOpen = try SleepSession
+          .where { $0.id.eq(sessionID) && $0.endDate.is(nil) }
+          .fetchOne(db)
+        if let specificOpen {
+          openSessions.insert(specificOpen, at: 0)
+        }
+      }
+      guard !openSessions.isEmpty else {
         return nil
       }
-      active.endDate = max(active.startDate.addingTimeInterval(60), endDate)
-      if let wakeTags {
-        active.wakeTags = wakeTags
+
+      var closedResults: [SleepSessionData] = []
+      for var open in openSessions {
+        let resolvedEnd = max(open.startDate.addingTimeInterval(1), endDate)
+        let tagsCSV = wakeTags.map { SleepFormatting.encodeWakeTags($0) } ?? open.wakeTagsCSV
+        try SleepSession
+          .where { $0.id.eq(open.id) }
+          .update {
+            $0.endDate = #bind(resolvedEnd)
+            $0.wakeTagsCSV = #bind(tagsCSV)
+            $0.updatedAt = #bind(endDate)
+          }
+          .execute(db)
+        open.endDate = resolvedEnd
+        open.wakeTagsCSV = tagsCSV
+        open.updatedAt = endDate
+        closedResults.append(open.toCore())
       }
-      active.updatedAt = endDate
-      try SleepSession.upsert { active }.execute(db)
-      return active.toCore()
+
+      if let sessionID, let match = closedResults.first(where: { $0.id == sessionID }) {
+        return match
+      }
+      return closedResults.first
     }
   }
 
@@ -233,9 +315,27 @@ public enum SleepRepository {
     }
   }
 
+  public static func fetchBabyID(
+    forSessionID id: UUID,
+    from reader: any DatabaseReader
+  ) throws -> UUID? {
+    try reader.read { db in
+      try SleepSession
+        .where { $0.id.eq(id) }
+        .fetchOne(db)?
+        .babyID
+    }
+  }
+
   public static func fetchPrimaryBaby(from reader: any DatabaseReader) throws -> BabyProfile? {
     try reader.read { db in
-      try BabyProfile.order { $0.updatedAt.asc() }.fetchOne(db)
+      let babies = try BabyProfile.order { $0.updatedAt.asc() }.fetchAll(db)
+      guard !babies.isEmpty else { return nil }
+      if babies.count == 1 {
+        return babies[0]
+      }
+      let sessions = try SleepSession.order { $0.startDate.asc() }.fetchAll(db)
+      return selectPrimaryBaby(babies: babies, sessions: sessions)
     }
   }
 

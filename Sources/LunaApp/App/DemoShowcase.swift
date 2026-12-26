@@ -29,7 +29,7 @@ enum DemoShowcase {
           baby: baby,
           prediction: prediction,
           onStartSleep: { _ in },
-          onEndSleep: {},
+          onEndSleep: { _ in },
           onSaveSession: { _ in },
           onDeleteSession: { _ in },
           onQuickNudge: { _ in }
@@ -74,7 +74,7 @@ enum DemoShowcase {
           baby: baby,
           prediction: prediction,
           onStartSleep: { _ in },
-          onEndSleep: {},
+          onEndSleep: { _ in },
           onSaveSession: { _ in },
           onDeleteSession: { _ in },
           onQuickNudge: { _ in },

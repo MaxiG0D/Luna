@@ -101,8 +101,8 @@ struct SleepWindowWidgetView: View {
 
           Spacer()
 
-          if prediction.isActiveSleep {
-            Button(intent: EndSleepIntent()) {
+          if prediction.isActiveSleep, let active = prediction.activeSession {
+            Button(intent: EndSleepIntent(sessionID: active.id.uuidString)) {
               Text("End")
                 .font(.caption.weight(.semibold))
                 .padding(.horizontal, 14)

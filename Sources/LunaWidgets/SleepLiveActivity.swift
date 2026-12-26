@@ -56,7 +56,7 @@ struct SleepLiveActivity: Widget {
               .lineLimit(1)
               .minimumScaleFactor(0.85)
             Spacer()
-            Button(intent: EndSleepIntent()) {
+            Button(intent: EndSleepIntent(sessionID: context.attributes.sessionID.uuidString)) {
               Label("Wake", systemImage: "stop.fill")
                 .font(.caption.weight(.semibold))
                 .padding(.horizontal, 12)
@@ -236,7 +236,7 @@ private struct SleepLockScreenView: View {
         .frame(maxWidth: .infinity)
 
         VStack(spacing: 5) {
-          Button(intent: EndSleepIntent()) {
+          Button(intent: EndSleepIntent(sessionID: context.attributes.sessionID.uuidString)) {
             ZStack {
               Circle()
                 .fill(

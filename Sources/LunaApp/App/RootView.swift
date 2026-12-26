@@ -1,5 +1,6 @@
 import LunaCore
 import LunaStorage
+import OSLog
 import SQLiteData
 import SwiftUI
 import WidgetKit
@@ -28,6 +29,10 @@ struct RootView: View {
   @SceneStorage("luna.selectedTab")
   private var selectedTabRaw: String = LunaTab.today.rawValue
 
+  @State private var writeErrorMessage: String?
+
+  private let logger = Logger(subsystem: "com.maxgariepy.luna", category: "Database")
+
   private var appearanceBinding: Binding<AppAppearance> {
     Binding(
       get: { AppAppearance(rawValue: appearanceRaw) ?? .system },
@@ -43,16 +48,7 @@ struct RootView: View {
   }
 
   private var primaryBaby: BabyProfile? {
-    guard !babies.isEmpty else { return nil }
-    let countsByBaby = Dictionary(grouping: sessionRows, by: \.babyID).mapValues(\.count)
-    return babies.max { lhs, rhs in
-      let lhsCount = countsByBaby[lhs.id, default: 0]
-      let rhsCount = countsByBaby[rhs.id, default: 0]
-      if lhsCount != rhsCount {
-        return lhsCount < rhsCount
-      }
-      return lhs.updatedAt > rhs.updatedAt
-    }
+    SleepRepository.selectPrimaryBaby(babies: babies, sessions: sessionRows)
   }
 
   var body: some View {
@@ -61,15 +57,29 @@ struct RootView: View {
         mainInterface(babyRow: babyRow)
       } else {
         OnboardingView { profile, csvURL in
-          try? SleepRepository.saveBabyProfile(profile, in: syncController.database)
-          if let csvURL {
-            _ = try? importCSV(from: csvURL, babyID: profile.id)
+          performWrite("create baby profile") {
+            try SleepRepository.saveBabyProfile(profile, in: syncController.database)
+            if let csvURL {
+              _ = try importCSV(from: csvURL, babyID: profile.id)
+            }
           }
-          notifyStateChanged()
         }
       }
     }
     .preferredColorScheme((AppAppearance(rawValue: appearanceRaw) ?? .system).preferredColorScheme)
+    .alert(
+      "Could Not Save",
+      isPresented: Binding(
+        get: { writeErrorMessage != nil },
+        set: { if !$0 { writeErrorMessage = nil } }
+      )
+    ) {
+      Button("OK", role: .cancel) {
+        writeErrorMessage = nil
+      }
+    } message: {
+      Text(writeErrorMessage ?? "")
+    }
     .onChange(of: sessionRows) { _, _ in
       reconcileSideEffects()
     }
@@ -99,26 +109,35 @@ struct RootView: View {
             baby: baby,
             prediction: prediction,
             onStartSleep: { kind in
-              _ = try? SleepRepository.startSleep(babyID: baby.id, kind: kind, in: syncController.database)
-              notifyStateChanged()
+              performWrite("start sleep") {
+                _ = try SleepRepository.startSleep(babyID: baby.id, kind: kind, in: syncController.database)
+              }
             },
-            onEndSleep: {
-              _ = try? SleepRepository.endActiveSleep(babyID: baby.id, in: syncController.database)
-              notifyStateChanged()
+            onEndSleep: { sessionID in
+              performWrite("end sleep") {
+                _ = try SleepRepository.endActiveSleep(
+                  babyID: baby.id,
+                  sessionID: sessionID,
+                  in: syncController.database
+                )
+              }
             },
             onSaveSession: { session in
-              try? SleepRepository.saveSession(session, in: syncController.database)
-              notifyStateChanged()
+              performWrite("save sleep entry") {
+                try SleepRepository.saveSession(session, in: syncController.database)
+              }
             },
             onDeleteSession: { id in
-              try? SleepRepository.deleteSession(id: id, in: syncController.database)
-              notifyStateChanged()
+              performWrite("delete sleep entry") {
+                try SleepRepository.deleteSession(id: id, in: syncController.database)
+              }
             },
             onQuickNudge: { delta in
               var updated = baby
               updated.sweetSpotOffsetMinutes = delta == 0 ? 0 : max(-30, min(30, updated.sweetSpotOffsetMinutes + delta))
-              try? SleepRepository.saveBabyProfile(updated, in: syncController.database)
-              notifyStateChanged()
+              performWrite("update DreamWindow offset") {
+                try SleepRepository.saveBabyProfile(updated, in: syncController.database)
+              }
             }
           )
         }
@@ -131,12 +150,14 @@ struct RootView: View {
             sessions: sessions,
             prediction: prediction,
             onSaveSession: { session in
-              try? SleepRepository.saveSession(session, in: syncController.database)
-              notifyStateChanged()
+              performWrite("save sleep entry") {
+                try SleepRepository.saveSession(session, in: syncController.database)
+              }
             },
             onDeleteSession: { id in
-              try? SleepRepository.deleteSession(id: id, in: syncController.database)
-              notifyStateChanged()
+              performWrite("delete sleep entry") {
+                try SleepRepository.deleteSession(id: id, in: syncController.database)
+              }
             }
           )
         }
@@ -156,8 +177,9 @@ struct RootView: View {
             isCloudSyncAvailable: syncController.isCloudSyncAvailable,
             appearance: appearanceBinding,
             onSaveBaby: { updated in
-              try? SleepRepository.saveBabyProfile(updated, in: syncController.database)
-              notifyStateChanged()
+              performWrite("save baby profile") {
+                try SleepRepository.saveBabyProfile(updated, in: syncController.database)
+              }
             },
             onShareBaby: {
               try await syncController.share(baby: babyRow)
@@ -193,8 +215,13 @@ struct RootView: View {
                   .font(.subheadline.weight(.semibold))
                   .monospacedDigit()
                 Button("End") {
-                  _ = try? SleepRepository.endActiveSleep(babyID: baby.id, in: syncController.database)
-                  notifyStateChanged()
+                  performWrite("end sleep") {
+                    _ = try SleepRepository.endActiveSleep(
+                      babyID: baby.id,
+                      sessionID: active.id,
+                      in: syncController.database
+                    )
+                  }
                 }
                 .font(.caption.weight(.semibold))
                 .padding(.horizontal, 10)
@@ -223,6 +250,16 @@ struct RootView: View {
     }
     let data = try Data(contentsOf: url)
     return try SleepRepository.importHuckleberryCSV(data: data, babyID: babyID, in: syncController.database)
+  }
+
+  private func performWrite(_ operation: String, _ work: () throws -> Void) {
+    do {
+      try work()
+      notifyStateChanged()
+    } catch {
+      logger.error("Failed to \(operation): \(error.localizedDescription)")
+      writeErrorMessage = "Couldn't \(operation). \(error.localizedDescription)"
+    }
   }
 
   private func notifyStateChanged() {

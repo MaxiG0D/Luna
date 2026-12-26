@@ -125,10 +125,10 @@ struct SleepWindowEngineTests {
     let profile = fiveMonthProfile()
     let sessions = [
       SleepSessionData(babyID: profile.id, startDate: date(2026, 12, 25, 19, 30), endDate: date(2026, 12, 26, 7, 0), kind: .night),
-      // Nap 1: 63m
-      SleepSessionData(babyID: profile.id, startDate: date(2026, 12, 26, 7, 26), endDate: date(2026, 12, 26, 8, 29), kind: .nap),
-      // Nap 2: 10m (total prior = 73m vs 180m min goal -> shortfall = 107m)
-      SleepSessionData(babyID: profile.id, startDate: date(2026, 12, 26, 11, 19), endDate: date(2026, 12, 26, 11, 29), kind: .nap),
+      // Nap 1: 40m
+      SleepSessionData(babyID: profile.id, startDate: date(2026, 12, 26, 7, 30), endDate: date(2026, 12, 26, 8, 10), kind: .nap),
+      // Nap 2: 33m (total prior = 73m vs 180m min goal -> shortfall = 107m)
+      SleepSessionData(babyID: profile.id, startDate: date(2026, 12, 26, 10, 30), endDate: date(2026, 12, 26, 11, 3), kind: .nap),
       // Active Nap 3 starting early at 13:34
       SleepSessionData(babyID: profile.id, startDate: date(2026, 12, 26, 13, 34), endDate: nil, kind: .nap),
     ]
@@ -144,8 +144,8 @@ struct SleepWindowEngineTests {
     let sessions = [
       SleepSessionData(babyID: profile.id, startDate: date(2026, 12, 25, 19, 30), endDate: date(2026, 12, 26, 7, 0), kind: .night),
       // Total prior = 73m vs 180m min goal -> shortfall = 107m
-      SleepSessionData(babyID: profile.id, startDate: date(2026, 12, 26, 7, 26), endDate: date(2026, 12, 26, 8, 29), kind: .nap),
-      SleepSessionData(babyID: profile.id, startDate: date(2026, 12, 26, 11, 19), endDate: date(2026, 12, 26, 11, 29), kind: .nap),
+      SleepSessionData(babyID: profile.id, startDate: date(2026, 12, 26, 7, 30), endDate: date(2026, 12, 26, 8, 10), kind: .nap),
+      SleepSessionData(babyID: profile.id, startDate: date(2026, 12, 26, 10, 30), endDate: date(2026, 12, 26, 11, 3), kind: .nap),
       // Active Nap 3 starting late at 16:40; bedtime latest 20:00 - 165m final WW = 17:15 -> 35m ceiling
       SleepSessionData(babyID: profile.id, startDate: date(2026, 12, 26, 16, 40), endDate: nil, kind: .nap),
     ]
@@ -195,5 +195,71 @@ struct SleepWindowEngineTests {
     #expect(nightPred?.kind == .night)
     #expect(nightPred?.upcomingSlots.isEmpty == true)
     #expect(nightPred?.estimatedBedtime == nil)
+  }
+
+  @Test("Failed micro-nap (< 20m) does not consume a nap slot but still trims next WW")
+  func failedMicroNapDoesNotConsumeSlot() {
+    let profile = fiveMonthProfile()
+    let sessions = [
+      SleepSessionData(babyID: profile.id, startDate: date(2026, 12, 25, 19, 30), endDate: date(2026, 12, 26, 7, 0), kind: .night),
+      SleepSessionData(babyID: profile.id, startDate: date(2026, 12, 26, 7, 30), endDate: date(2026, 12, 26, 8, 30), kind: .nap),
+      SleepSessionData(babyID: profile.id, startDate: date(2026, 12, 26, 11, 15), endDate: date(2026, 12, 26, 11, 30), kind: .nap),
+    ]
+    let pred = SleepWindowEngine.predict(for: profile, sessions: sessions, now: date(2026, 12, 26, 12, 0), calendar: cal)
+    #expect(pred?.completedNapsToday == 1)
+    #expect(pred?.todayDaySleepMinutes == 75)
+    #expect(pred?.label == "Nap 2")
+    #expect(pred?.shortNapAdjustmentMinutes == 18)
+    #expect(pred?.windowCenter == date(2026, 12, 26, 13, 27))
+  }
+
+  @Test("Early wake after final nap triggers bridge nap instead of early bedtime")
+  func earlyThirdNapWakeTriggersBridgeNapInsteadOfEarlyBedtime() {
+    let profile = fiveMonthProfile()
+    let sessions = [
+      SleepSessionData(babyID: profile.id, startDate: date(2026, 12, 25, 19, 30), endDate: date(2026, 12, 26, 6, 0), kind: .night),
+      SleepSessionData(babyID: profile.id, startDate: date(2026, 12, 26, 7, 30), endDate: date(2026, 12, 26, 8, 30), kind: .nap),
+      SleepSessionData(babyID: profile.id, startDate: date(2026, 12, 26, 10, 45), endDate: date(2026, 12, 26, 11, 45), kind: .nap),
+      SleepSessionData(babyID: profile.id, startDate: date(2026, 12, 26, 14, 0), endDate: date(2026, 12, 26, 14, 45), kind: .nap),
+    ]
+    let pred = SleepWindowEngine.predict(for: profile, sessions: sessions, now: date(2026, 12, 26, 15, 0), calendar: cal)
+    #expect(pred?.label == "Nap 4")
+    #expect(pred?.kind == .nap)
+    #expect(pred?.windowCenter == date(2026, 12, 26, 17, 15))
+    #expect(pred?.recommendedNapCapMinutes == 25)
+    #expect(pred?.upcomingSlots.last?.label == "Bedtime")
+  }
+
+  @Test("Candidate bedtime within 75m of target does not add a bridge nap")
+  func reasonableEarlyBedtimeDoesNotAddBridgeNap() {
+    let profile = fiveMonthProfile()
+    let sessions = [
+      SleepSessionData(babyID: profile.id, startDate: date(2026, 12, 25, 19, 30), endDate: date(2026, 12, 26, 6, 30), kind: .night),
+      SleepSessionData(babyID: profile.id, startDate: date(2026, 12, 26, 8, 30), endDate: date(2026, 12, 26, 9, 30), kind: .nap),
+      SleepSessionData(babyID: profile.id, startDate: date(2026, 12, 26, 11, 45), endDate: date(2026, 12, 26, 12, 45), kind: .nap),
+      SleepSessionData(babyID: profile.id, startDate: date(2026, 12, 26, 15, 0), endDate: date(2026, 12, 26, 15, 45), kind: .nap),
+    ]
+    let pred = SleepWindowEngine.predict(for: profile, sessions: sessions, now: date(2026, 12, 26, 16, 0), calendar: cal)
+    #expect(pred?.label == "Bedtime")
+    #expect(pred?.kind == .night)
+    #expect(pred?.windowCenter == date(2026, 12, 26, 18, 30))
+  }
+
+  @Test("Active bridge nap projects wake-by cap and Bedtime")
+  func activeBridgeNapProjectsBedtimeAndWakeBy() {
+    let profile = fiveMonthProfile()
+    let sessions = [
+      SleepSessionData(babyID: profile.id, startDate: date(2026, 12, 25, 19, 30), endDate: date(2026, 12, 26, 6, 0), kind: .night),
+      SleepSessionData(babyID: profile.id, startDate: date(2026, 12, 26, 7, 30), endDate: date(2026, 12, 26, 8, 30), kind: .nap),
+      SleepSessionData(babyID: profile.id, startDate: date(2026, 12, 26, 10, 45), endDate: date(2026, 12, 26, 11, 45), kind: .nap),
+      SleepSessionData(babyID: profile.id, startDate: date(2026, 12, 26, 14, 0), endDate: date(2026, 12, 26, 14, 45), kind: .nap),
+      SleepSessionData(babyID: profile.id, startDate: date(2026, 12, 26, 17, 15), endDate: nil, kind: .nap),
+    ]
+    let pred = SleepWindowEngine.predict(for: profile, sessions: sessions, now: date(2026, 12, 26, 17, 20), calendar: cal)
+    #expect(pred?.isActiveSleep == true)
+    #expect(pred?.label == "Nap 4")
+    #expect(pred?.recommendedWakeBy == date(2026, 12, 26, 17, 40))
+    #expect(pred?.upcomingSlots.map(\.label) == ["Bedtime"])
+    #expect(pred?.estimatedBedtime != nil)
   }
 }

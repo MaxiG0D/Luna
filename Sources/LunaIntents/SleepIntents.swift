@@ -2,11 +2,38 @@ import AppIntents
 import Foundation
 import LunaCore
 import LunaStorage
+import OSLog
+import SQLiteData
 import WidgetKit
 
 #if os(iOS) && canImport(ActivityKit)
 import ActivityKit
 #endif
+
+private let intentsLogger = Logger(subsystem: "com.maxgariepy.luna", category: "Intents")
+
+private func makeIntentSyncController() throws -> LunaSyncController {
+  let isExtension = Bundle.main.bundlePath.hasSuffix(".appex")
+  return try LunaRuntime.sharedSyncController(inMemory: false, enableCloudSync: !isExtension)
+}
+
+private func flushCloudChangesBriefly(_ syncEngine: SyncEngine?) async {
+  guard let syncEngine else { return }
+  await withTaskGroup(of: Void.self) { group in
+    group.addTask {
+      do {
+        try await syncEngine.sendChanges()
+      } catch {
+        intentsLogger.warning("Cloud sync flush failed after intent: \(error.localizedDescription)")
+      }
+    }
+    group.addTask {
+      try? await Task.sleep(for: .seconds(2))
+    }
+    await group.next()
+    group.cancelAll()
+  }
+}
 
 public struct StartSleepIntent: AppIntent {
   public static let title: LocalizedStringResource = "Start Baby Sleep"
@@ -24,12 +51,18 @@ public struct StartSleepIntent: AppIntent {
   }
 
   public func perform() async throws -> some IntentResult {
-    let db = try LunaDatabase.makeDatabase(inMemory: false, attachMetadata: true)
+    let controller = try makeIntentSyncController()
+    let db = controller.database
     guard let baby = try SleepRepository.fetchPrimaryBaby(from: db) else {
       return .result()
     }
     let kind: SleepKind = isNight ? .night : .nap
-    _ = try SleepRepository.startSleep(babyID: baby.id, kind: kind, in: db)
+    do {
+      _ = try SleepRepository.startSleep(babyID: baby.id, kind: kind, in: db)
+    } catch {
+      intentsLogger.error("StartSleepIntent failed: \(error.localizedDescription)")
+      throw error
+    }
     WidgetCenter.shared.reloadAllTimelines()
 
     #if os(iOS) && canImport(ActivityKit)
@@ -56,6 +89,7 @@ public struct StartSleepIntent: AppIntent {
     }
     #endif
 
+    await flushCloudChangesBriefly(controller.syncEngine)
     return .result()
   }
 }
@@ -64,22 +98,60 @@ public struct EndSleepIntent: AppIntent {
   public static let title: LocalizedStringResource = "End Baby Sleep"
   public static let description = IntentDescription("Ends the active sleep session in Luna.")
 
-  public init() {}
+  @Parameter(title: "Session ID")
+  public var sessionID: String?
+
+  public init() {
+    self.sessionID = nil
+  }
+
+  public init(sessionID: String?) {
+    self.sessionID = sessionID
+  }
 
   public func perform() async throws -> some IntentResult {
-    let db = try LunaDatabase.makeDatabase(inMemory: false, attachMetadata: true)
-    guard let baby = try SleepRepository.fetchPrimaryBaby(from: db) else {
+    let controller = try makeIntentSyncController()
+    let db = controller.database
+    let targetSessionID = sessionID.flatMap(UUID.init(uuidString:))
+
+    let resolvedBabyID: UUID?
+    if let targetSessionID {
+      if let ownerID = try SleepRepository.fetchBabyID(forSessionID: targetSessionID, from: db) {
+        resolvedBabyID = ownerID
+      } else {
+        resolvedBabyID = try SleepRepository.fetchPrimaryBaby(from: db)?.id
+      }
+    } else {
+      resolvedBabyID = try SleepRepository.fetchPrimaryBaby(from: db)?.id
+    }
+
+    guard let babyID = resolvedBabyID else {
       return .result()
     }
-    _ = try SleepRepository.endActiveSleep(babyID: baby.id, in: db)
-    WidgetCenter.shared.reloadAllTimelines()
+
+    do {
+      _ = try SleepRepository.endActiveSleep(
+        babyID: babyID,
+        sessionID: targetSessionID,
+        at: .now,
+        in: db
+      )
+    } catch {
+      intentsLogger.error("EndSleepIntent failed: \(error.localizedDescription)")
+      throw error
+    }
 
     #if os(iOS) && canImport(ActivityKit)
-    for activity in Activity<SleepLiveActivityAttributes>.activities {
+    let liveActivities = Activity<SleepLiveActivityAttributes>.activities.filter {
+      $0.activityState == .active || $0.activityState == .stale
+    }
+    for activity in liveActivities {
       await activity.end(nil, dismissalPolicy: .immediate)
     }
     #endif
 
+    WidgetCenter.shared.reloadAllTimelines()
+    await flushCloudChangesBriefly(controller.syncEngine)
     return .result()
   }
 }

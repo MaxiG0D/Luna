@@ -18,7 +18,7 @@ struct WatchRootView: View {
 
   var body: some View {
     Group {
-      if let babyRow = babies.first {
+      if let babyRow = SleepRepository.selectPrimaryBaby(babies: babies, sessions: sessionRows) {
         let baby = babyRow.toCore()
         let sessions = sessionRows.filter { $0.babyID == baby.id }.map { $0.toCore() }
         let prediction = SleepWindowEngine.predict(for: baby, sessions: sessions, now: .now)
@@ -39,7 +39,7 @@ struct WatchRootView: View {
                 .padding(.top, 4)
 
                 Button {
-                  _ = try? SleepRepository.endActiveSleep(babyID: baby.id, in: syncController.database)
+                  _ = try? SleepRepository.endActiveSleep(babyID: baby.id, sessionID: active.id, in: syncController.database)
                   WidgetCenter.shared.reloadAllTimelines()
                 } label: {
                   Text("End Sleep")
