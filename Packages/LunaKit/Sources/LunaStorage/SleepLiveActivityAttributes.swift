@@ -140,7 +140,11 @@ public actor LunaLiveActivityController {
     return currentStatus()
   }
 
-  public func reconcile(baby: BabyProfileData?, prediction: SleepWindowPrediction?) async {
+  public func reconcile(
+    baby: BabyProfileData?,
+    prediction: SleepWindowPrediction?,
+    allowCreation: Bool = true
+  ) async {
     guard ActivityAuthorizationInfo().areActivitiesEnabled else {
       lastStatus = "Disabled in iOS Settings"
       logger.notice("Live Activities disabled in system settings")
@@ -162,7 +166,7 @@ public actor LunaLiveActivityController {
     let mode = content.state.isSleeping ? "Sleeping" : "Next"
 
     if let existing = liveActivities.first(where: {
-      $0.attributes.babyID == baby.id && $0.attributes.babyName == expectedName
+      $0.attributes.babyID == baby.id && ($0.attributes.babyName == expectedName || !allowCreation)
     }) {
       let existingID = existing.id
       await existing.update(content)
@@ -171,6 +175,12 @@ public actor LunaLiveActivityController {
       }
       lastStatus = "Active · \(mode): \(content.state.label)"
       logger.notice("Updated Live Activity (\(mode): \(content.state.label))")
+      return
+    }
+
+    guard allowCreation else {
+      lastStatus = "Waiting for app open (background sync)"
+      logger.notice("Skipping new Live Activity request while backgrounded; will start on next foreground open")
       return
     }
 

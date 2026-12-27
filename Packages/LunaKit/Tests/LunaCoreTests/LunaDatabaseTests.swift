@@ -99,4 +99,53 @@ struct LunaDatabaseTests {
     #expect(all.first(where: { $0.id == first.id })?.endDate == endTime)
     #expect(all.first(where: { $0.id == second.id })?.endDate == endTime)
   }
+
+  @Test("observeChanges emits when a sleep session is inserted and ended")
+  func observeChangesEmitsOnSessionMutations() async throws {
+    let db = try LunaDatabase.makeDatabase(inMemory: true, attachMetadata: false)
+    let profile = BabyProfileData(
+      name: "Luna",
+      birthDate: Date().addingTimeInterval(-150 * 86400),
+      targetNapCount: 3
+    )
+    try SleepRepository.saveBabyProfile(profile, in: db)
+
+    let counter = ChangeCounter()
+    let cancellable = SleepRepository.observeChanges(in: db) {
+      counter.increment()
+    }
+    defer { cancellable.cancel() }
+
+    try await counter.wait(forAtLeast: 1)
+
+    let start = Date(timeIntervalSince1970: floor(Date().timeIntervalSince1970) - 60)
+    try SleepRepository.startSleep(babyID: profile.id, kind: .nap, at: start, in: db)
+    try await counter.wait(forAtLeast: 2)
+
+    try SleepRepository.endActiveSleep(babyID: profile.id, at: start.addingTimeInterval(60), in: db)
+    try await counter.wait(forAtLeast: 3)
+
+    #expect(counter.value >= 3)
+  }
+}
+
+private final class ChangeCounter: @unchecked Sendable {
+  private let lock = NSLock()
+  private var count = 0
+
+  var value: Int {
+    lock.withLock { count }
+  }
+
+  func increment() {
+    lock.withLock { count += 1 }
+  }
+
+  func wait(forAtLeast target: Int, timeoutSeconds: Double = 2.0) async throws {
+    let deadline = Date().addingTimeInterval(timeoutSeconds)
+    while value < target && Date() < deadline {
+      try await Task.sleep(for: .milliseconds(20))
+    }
+    #expect(value >= target)
+  }
 }

@@ -120,21 +120,26 @@ struct TodayView: View {
     .padding(.horizontal, 2)
   }
 
+  @ViewBuilder
   private var sleepWindowHero: some View {
-    TimelineView(.periodic(from: .now, by: 15)) { context in
-      let now = context.date
-      VStack(alignment: .leading, spacing: 14) {
-        if let prediction {
-          if prediction.isActiveSleep, let active = prediction.activeSession {
-            activeHeroContent(prediction: prediction, session: active, now: now)
-          } else {
-            awakeHeroContent(prediction: prediction, now: now)
-          }
-        } else {
-          emptyHeroContent
+    if let prediction, prediction.isActiveSleep, let active = prediction.activeSession {
+      TimelineView(.periodic(from: active.startDate.addingTimeInterval(0.05), by: 1)) { context in
+        VStack(alignment: .leading, spacing: 14) {
+          activeHeroContent(prediction: prediction, session: active, now: context.date)
         }
+        .lunaCard(padding: isCompact ? 18 : 22)
       }
-      .lunaCard(padding: isCompact ? 18 : 22)
+    } else {
+      TimelineView(.periodic(from: .now, by: 15)) { context in
+        VStack(alignment: .leading, spacing: 14) {
+          if let prediction {
+            awakeHeroContent(prediction: prediction, now: context.date)
+          } else {
+            emptyHeroContent
+          }
+        }
+        .lunaCard(padding: isCompact ? 18 : 22)
+      }
     }
   }
 

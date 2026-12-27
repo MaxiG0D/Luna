@@ -121,9 +121,11 @@ private struct MacMenuBarView: View {
         if prediction.isActiveSleep, let active = prediction.activeSession {
           Text("Sleeping · \(prediction.label)")
             .font(.headline)
-          Text("\(SleepFormatting.elapsedClock(interval: active.duration(asOf: .now))) · Started \(SleepFormatting.compactTime(active.startDate))")
-            .foregroundStyle(.secondary)
-            .monospacedDigit()
+          TimelineView(.periodic(from: active.startDate.addingTimeInterval(0.05), by: 1)) { ctx in
+            Text("\(SleepFormatting.elapsedClock(interval: active.duration(asOf: ctx.date))) · Started \(SleepFormatting.compactTime(active.startDate))")
+              .foregroundStyle(.secondary)
+              .monospacedDigit()
+          }
           Button("End \(prediction.label)") {
             _ = try? SleepRepository.endActiveSleep(babyID: baby.id, sessionID: active.id, in: syncController.database)
             WidgetCenter.shared.reloadAllTimelines()
@@ -163,6 +165,11 @@ final class LunaMacAppDelegate: NSObject, NSApplicationDelegate {
         await DemoShowcase.exportAll(to: outDir)
         NSApp.terminate(nil)
       }
+      return
+    }
+    NSApp.registerForRemoteNotifications()
+    Task {
+      await LunaSideEffectsCoordinator.shared.startObserving(database: LunaApp.syncController.database)
     }
   }
 
@@ -179,6 +186,32 @@ final class LunaMacAppDelegate: NSObject, NSApplicationDelegate {
 
 #if os(iOS)
 final class LunaAppDelegate: NSObject, UIApplicationDelegate {
+  func application(
+    _ application: UIApplication,
+    didFinishLaunchingWithOptions launchOptions: [UIApplication.LaunchOptionsKey: Any]? = nil
+  ) -> Bool {
+    application.registerForRemoteNotifications()
+    Task {
+      await LunaSideEffectsCoordinator.shared.startObserving(database: LunaApp.syncController.database)
+    }
+    return true
+  }
+
+  func application(
+    _ application: UIApplication,
+    didReceiveRemoteNotification userInfo: [AnyHashable: Any]
+  ) async -> UIBackgroundFetchResult {
+    guard CKNotification(fromRemoteNotificationDictionary: userInfo) != nil else {
+      return .noData
+    }
+    await LunaSideEffectsCoordinator.shared.startObserving(database: LunaApp.syncController.database)
+    if let engine = LunaApp.syncController.syncEngine {
+      try? await engine.fetchChanges()
+    }
+    await LunaSideEffectsCoordinator.shared.reconcileNow(database: LunaApp.syncController.database)
+    return .newData
+  }
+
   func application(
     _ application: UIApplication,
     configurationForConnecting connectingSceneSession: UISceneSession,

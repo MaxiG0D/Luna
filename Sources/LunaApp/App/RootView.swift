@@ -38,6 +38,7 @@ struct RootView: View {
   private var selectedTabRaw: String = LunaTab.today.rawValue
 
   @State private var writeErrorMessage: String?
+  @State private var lastForegroundSync: Date = .distantPast
 
   private let logger = Logger(subsystem: "com.maxgariepy.luna", category: "Database")
 
@@ -88,28 +89,24 @@ struct RootView: View {
     } message: {
       Text(writeErrorMessage ?? "")
     }
-    .onChange(of: sessionRows) { _, _ in
-      reconcileSideEffects()
-    }
-    .onChange(of: babies) { _, _ in
-      reconcileSideEffects()
-    }
     .task {
-      reconcileSideEffects()
+      handleForegroundActivation()
     }
     .onChange(of: scenePhase, initial: true) { _, phase in
       if phase == .active {
-        reconcileSideEffects()
+        handleForegroundActivation()
       }
     }
     #if os(iOS)
     .onReceive(NotificationCenter.default.publisher(for: UIApplication.didBecomeActiveNotification)) { _ in
-      reconcileSideEffects()
+      handleForegroundActivation()
     }
     #endif
     #if os(iOS) && canImport(ActivityKit)
     .onChange(of: showAwakeLiveActivity) { _, _ in
-      reconcileSideEffects()
+      Task {
+        await LunaSideEffectsCoordinator.shared.reconcileNow(database: syncController.database)
+      }
     }
     #endif
   }
@@ -230,7 +227,7 @@ struct RootView: View {
       tabView
         .tabViewBottomAccessory(isEnabled: prediction?.isActiveSleep == true && selectedTabBinding.wrappedValue != .today) {
           if let prediction, let active = prediction.activeSession {
-            TimelineView(.periodic(from: .now, by: 15)) { ctx in
+            TimelineView(.periodic(from: active.startDate.addingTimeInterval(0.05), by: 1)) { ctx in
               HStack(spacing: 12) {
                 Image(systemName: "moon.fill")
                   .foregroundStyle(LunaColors.warm)
@@ -289,21 +286,23 @@ struct RootView: View {
   }
 
   private func notifyStateChanged() {
-    WidgetCenter.shared.reloadAllTimelines()
-    reconcileSideEffects()
+    Task {
+      await LunaSideEffectsCoordinator.shared.reconcileNow(database: syncController.database)
+    }
   }
 
-  private func reconcileSideEffects() {
-    guard let babyRow = primaryBaby else { return }
-    let baby = babyRow.toCore()
-    let sessions = sessionRows.filter { $0.babyID == baby.id }.map { $0.toCore() }
-    let prediction = SleepWindowEngine.predict(for: baby, sessions: sessions, now: .now)
-    WidgetCenter.shared.reloadAllTimelines()
+  private func handleForegroundActivation() {
+    let now = Date.now
+    let shouldSync = now.timeIntervalSince(lastForegroundSync) >= 3
+    if shouldSync {
+      lastForegroundSync = now
+    }
     Task {
-      await SleepWindowNotificationScheduler.reschedule(profile: baby, prediction: prediction)
-      #if os(iOS) && canImport(ActivityKit)
-      await LiveActivityManager.reconcile(baby: baby, prediction: prediction)
-      #endif
+      await LunaSideEffectsCoordinator.shared.reconcileNow(database: syncController.database)
+      if shouldSync {
+        await syncController.syncNow()
+        await LunaSideEffectsCoordinator.shared.reconcileNow(database: syncController.database)
+      }
     }
   }
 }

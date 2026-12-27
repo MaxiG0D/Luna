@@ -119,6 +119,34 @@ public enum LunaRuntime {
 }
 
 public enum SleepRepository {
+  public struct SleepDataDigest: Equatable, Sendable {
+    public let babies: [BabyProfile]
+    public let sessions: [SleepSession]
+
+    public init(babies: [BabyProfile], sessions: [SleepSession]) {
+      self.babies = babies
+      self.sessions = sessions
+    }
+  }
+
+  public static func observeChanges(
+    in reader: any DatabaseReader,
+    onChange: @escaping @Sendable () -> Void
+  ) -> AnyDatabaseCancellable {
+    let observation = ValueObservation.tracking { db in
+      SleepDataDigest(
+        babies: try BabyProfile.order { $0.updatedAt.asc() }.fetchAll(db),
+        sessions: try SleepSession.order { $0.startDate.asc() }.fetchAll(db)
+      )
+    }.removeDuplicates()
+    return observation.start(
+      in: reader,
+      scheduling: .async(onQueue: .global(qos: .utility)),
+      onError: { _ in },
+      onChange: { _ in onChange() }
+    )
+  }
+
   public static func selectPrimaryBaby(
     babies: [BabyProfile],
     sessions: [SleepSession]
