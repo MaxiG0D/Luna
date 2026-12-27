@@ -28,6 +28,7 @@ enum DemoShowcase {
         TodayView(
           baby: baby,
           prediction: prediction,
+          sessions: sessions,
           onStartSleep: { _ in },
           onEndSleep: { _ in },
           onSaveSession: { _ in },
@@ -73,6 +74,7 @@ enum DemoShowcase {
         TodayView(
           baby: baby,
           prediction: prediction,
+          sessions: sessions,
           onStartSleep: { _ in },
           onEndSleep: { _ in },
           onSaveSession: { _ in },

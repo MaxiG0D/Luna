@@ -64,13 +64,21 @@ public enum LunaColors {
   public static let inkTertiary = adaptive(light: (154, 154, 160), dark: (99, 97, 92))
   /// Hairline separator
   public static let separator = adaptive(light: (220, 219, 215), dark: (42, 42, 45))
+  /// Subtle card border hairline
+  public static let cardBorder = adaptive(light: (28, 28, 30), dark: (255, 255, 255))
 
   /// Night sleep slate blue `#4A6593` / `#6382B8`
   public static let night = adaptive(light: (74, 101, 147), dark: (99, 130, 184))
+  /// Soft periwinkle glow matching Live Activity night accent
+  public static let periwinkle = adaptive(light: (86, 114, 168), dark: (147, 174, 230))
   /// Nap mist teal `#7AAEC0` / `#6EA8BD`
   public static let nap = adaptive(light: (122, 174, 192), dark: (110, 168, 189))
   /// sleep window / active warm terracotta `#C86D44` / `#DE8A5E`
   public static let warm = adaptive(light: (200, 109, 68), dark: (222, 138, 94))
+  /// Warm moon gold matching Live Activity palette
+  public static let moonGold = adaptive(light: (218, 134, 80), dark: (240, 166, 113))
+  /// Deep apricot gradient end matching Live Activity palette
+  public static let deepApricot = adaptive(light: (189, 98, 56), dark: (212, 126, 77))
   /// Wake event coral `#D6615A` / `#E06D66`
   public static let wake = adaptive(light: (214, 97, 90), dark: (224, 109, 102))
 
@@ -78,6 +86,8 @@ public enum LunaColors {
   public static let primaryButtonFill = adaptive(light: (28, 28, 30), dark: (222, 138, 94))
   /// Primary CTA label
   public static let primaryButtonInk = adaptive(light: (255, 255, 255), dark: (18, 11, 7))
+  /// Warm gradient CTA label: white in light, dark espresso in dark
+  public static let warmCTAInk = adaptive(light: (255, 255, 255), dark: (24, 15, 10))
 }
 
 public enum LunaType {
@@ -110,11 +120,27 @@ public enum LunaType {
 
 public extension View {
   func lunaCard(padding: CGFloat = 16) -> some View {
-    self
+    modifier(LunaCardModifier(padding: padding))
+  }
+}
+
+private struct LunaCardModifier: ViewModifier {
+  @Environment(\.colorScheme) private var colorScheme
+  let padding: CGFloat
+
+  func body(content: Content) -> some View {
+    content
       .padding(padding)
       .background(
         RoundedRectangle(cornerRadius: 18, style: .continuous)
           .fill(LunaColors.surface)
+      )
+      .overlay(
+        RoundedRectangle(cornerRadius: 18, style: .continuous)
+          .stroke(
+            LunaColors.cardBorder.opacity(colorScheme == .dark ? 0.07 : 0.05),
+            lineWidth: 1
+          )
       )
   }
 }

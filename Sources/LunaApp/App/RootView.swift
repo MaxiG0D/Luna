@@ -123,6 +123,7 @@ struct RootView: View {
           TodayView(
             baby: baby,
             prediction: prediction,
+            sessions: sessions,
             onStartSleep: { kind in
               performWrite("start sleep") {
                 _ = try SleepRepository.startSleep(babyID: baby.id, kind: kind, in: syncController.database)

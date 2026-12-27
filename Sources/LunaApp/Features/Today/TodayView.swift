@@ -4,6 +4,7 @@ import SwiftUI
 struct TodayView: View {
   let baby: BabyProfileData
   let prediction: SleepWindowPrediction?
+  var sessions: [SleepSessionData] = []
   let onStartSleep: (SleepKind) -> Void
   let onEndSleep: (UUID) -> Void
   let onSaveSession: (SleepSessionData) -> Void
@@ -12,6 +13,7 @@ struct TodayView: View {
   var forceCompactLayout: Bool = false
 
   @Environment(\.horizontalSizeClass) private var horizontalSizeClass
+  @Environment(\.colorScheme) private var colorScheme
   @State private var editingSession: SleepSessionData?
   @State private var showNewEntrySheet = false
 
@@ -23,28 +25,48 @@ struct TodayView: View {
     #endif
   }
 
+  private enum HeroMood {
+    case activeNight
+    case activeNap
+    case awakeBedtime
+    case awakeNap
+    case empty
+  }
+
+  private var heroMood: HeroMood {
+    guard let prediction else { return .empty }
+    if prediction.isActiveSleep {
+      return prediction.kind == .night ? .activeNight : .activeNap
+    }
+    return prediction.kind == .night ? .awakeBedtime : .awakeNap
+  }
+
   var body: some View {
-    Group {
-      if isCompact {
-        ScrollView {
-          focusedContent
-            .padding(.horizontal, 16)
-            .padding(.vertical, 10)
-        }
-      } else {
-        GeometryReader { geo in
+    ZStack(alignment: .top) {
+      LunaColors.canvas.ignoresSafeArea()
+      ambientBackdrop
+
+      Group {
+        if isCompact {
           ScrollView {
             focusedContent
-              .padding(.horizontal, 24)
-              .padding(.vertical, 28)
-              .frame(maxWidth: 540)
-              .frame(maxWidth: .infinity)
-              .frame(minHeight: geo.size.height, alignment: .center)
+              .padding(.horizontal, 16)
+              .padding(.vertical, 10)
+          }
+        } else {
+          GeometryReader { geo in
+            ScrollView {
+              focusedContent
+                .padding(.horizontal, 24)
+                .padding(.vertical, 28)
+                .frame(maxWidth: 540)
+                .frame(maxWidth: .infinity)
+                .frame(minHeight: geo.size.height, alignment: .center)
+            }
           }
         }
       }
     }
-    .background(LunaColors.canvas.ignoresSafeArea())
     .navigationTitle("Today")
     .toolbar {
       ToolbarItem(placement: .primaryAction) {
@@ -73,6 +95,60 @@ struct TodayView: View {
     }
   }
 
+  private var ambientBackdrop: some View {
+    let isDark = colorScheme == .dark
+    let (primaryColor, primaryOpacity, secondaryColor, secondaryOpacity): (Color, Double, Color, Double) = {
+      switch heroMood {
+      case .activeNight:
+        return (
+          Color(red: 78 / 255, green: 108 / 255, blue: 176 / 255),
+          isDark ? 0.24 : 0.11,
+          LunaColors.moonGold,
+          isDark ? 0.08 : 0.06
+        )
+      case .activeNap:
+        return (
+          LunaColors.nap,
+          isDark ? 0.20 : 0.10,
+          LunaColors.moonGold,
+          isDark ? 0.07 : 0.05
+        )
+      case .awakeBedtime:
+        return (
+          LunaColors.periwinkle,
+          isDark ? 0.18 : 0.10,
+          LunaColors.moonGold,
+          isDark ? 0.07 : 0.05
+        )
+      case .awakeNap, .empty:
+        return (
+          LunaColors.moonGold,
+          isDark ? 0.14 : 0.09,
+          LunaColors.nap,
+          isDark ? 0.07 : 0.05
+        )
+      }
+    }()
+
+    return ZStack {
+      RadialGradient(
+        colors: [primaryColor.opacity(primaryOpacity), .clear],
+        center: UnitPoint(x: 0.5, y: 0.08),
+        startRadius: 12,
+        endRadius: 270
+      )
+      RadialGradient(
+        colors: [secondaryColor.opacity(secondaryOpacity), .clear],
+        center: UnitPoint(x: 0.84, y: 0.26),
+        startRadius: 8,
+        endRadius: 190
+      )
+    }
+    .frame(height: 360)
+    .ignoresSafeArea(edges: [.top, .horizontal])
+    .allowsHitTesting(false)
+  }
+
   private var focusedContent: some View {
     let nextUpSlots: [UpcomingSleepSlot] = {
       guard let prediction else { return [] }
@@ -82,39 +158,62 @@ struct TodayView: View {
     return VStack(alignment: .leading, spacing: isCompact ? 16 : 18) {
       subtitleHeader
       sleepWindowHero
+      if let prediction, prediction.isActiveSleep, prediction.kind == .night, let active = prediction.activeSession {
+        tonightSummaryCard(activeSession: active)
+      }
       if !nextUpSlots.isEmpty {
         upNextSection(slots: nextUpSlots)
       }
-      if let prediction, !(prediction.isActiveSleep && prediction.kind == .night) {
-        dayPaceCard(prediction: prediction)
+      if let prediction {
+        dayPaceCard(
+          prediction: prediction,
+          title: prediction.isActiveSleep && prediction.kind == .night ? "Today's day sleep" : "Day sleep"
+        )
       }
     }
   }
 
   private var subtitleHeader: some View {
-    HStack(alignment: .firstTextBaseline) {
+    HStack(alignment: .center, spacing: 10) {
       Text(baby.name.isEmpty ? baby.formattedAge(asOf: .now) : "\(baby.name) · \(baby.formattedAge(asOf: .now))")
         .font(.subheadline.weight(.medium))
         .foregroundStyle(LunaColors.inkSecondary)
+
       Spacer()
+
       if let prediction {
-        let status: String = {
+        let (icon, status, tint): (String, String, Color) = {
           if prediction.isActiveSleep && prediction.kind == .night {
-            return "Night sleep"
+            return ("moon.stars.fill", "Night sleep", LunaColors.periwinkle)
           } else if prediction.isActiveSleep && prediction.completedNapsToday >= prediction.targetNapCount {
-            return "Bridge nap"
+            return ("moon.fill", "Bridge nap", LunaColors.moonGold)
           } else if prediction.isActiveSleep {
-            return "\(prediction.label) of \(prediction.targetNapCount)"
+            return ("moon.fill", "\(prediction.label) of \(prediction.targetNapCount)", LunaColors.moonGold)
           } else if prediction.kind == .nap && prediction.completedNapsToday >= prediction.targetNapCount {
-            return "Bridge nap"
+            return ("cloud.sun.fill", "Bridge nap", LunaColors.warm)
           } else {
-            return "\(min(prediction.completedNapsToday, prediction.targetNapCount)) of \(prediction.targetNapCount) naps"
+            return ("cloud.sun.fill", "\(min(prediction.completedNapsToday, prediction.targetNapCount)) of \(prediction.targetNapCount) naps", LunaColors.inkSecondary)
           }
         }()
-        Text(status)
-          .font(.subheadline)
-          .foregroundStyle(LunaColors.inkTertiary)
-          .monospacedDigit()
+
+        HStack(spacing: 5) {
+          Image(systemName: icon)
+            .font(.system(size: 10, weight: .semibold))
+          Text(status)
+            .font(.caption.weight(.semibold))
+            .monospacedDigit()
+        }
+        .foregroundStyle(tint)
+        .padding(.horizontal, 10)
+        .padding(.vertical, 5)
+        .background(
+          Capsule()
+            .fill(tint.opacity(colorScheme == .dark ? 0.14 : 0.11))
+        )
+        .overlay(
+          Capsule()
+            .stroke(tint.opacity(colorScheme == .dark ? 0.24 : 0.18), lineWidth: 0.75)
+        )
       }
     }
     .padding(.horizontal, 2)
@@ -124,10 +223,9 @@ struct TodayView: View {
   private var sleepWindowHero: some View {
     if let prediction, prediction.isActiveSleep, let active = prediction.activeSession {
       TimelineView(.periodic(from: active.startDate.addingTimeInterval(0.05), by: 1)) { context in
-        VStack(alignment: .leading, spacing: 14) {
-          activeHeroContent(prediction: prediction, session: active, now: context.date)
-        }
-        .lunaCard(padding: isCompact ? 18 : 22)
+        activeHeroContent(prediction: prediction, session: active, now: context.date)
+          .padding(isCompact ? 20 : 24)
+          .background(heroCardSurface)
       }
     } else {
       TimelineView(.periodic(from: .now, by: 15)) { context in
@@ -138,95 +236,232 @@ struct TodayView: View {
             emptyHeroContent
           }
         }
-        .lunaCard(padding: isCompact ? 18 : 22)
+        .padding(isCompact ? 20 : 24)
+        .background(heroCardSurface)
       }
     }
   }
 
+  private var heroCardSurface: some View {
+    let isDark = colorScheme == .dark
+    let shape = RoundedRectangle(cornerRadius: 26, style: .continuous)
+
+    let gradientColors: [Color] = {
+      switch (heroMood, isDark) {
+      case (.activeNight, true):
+        return [Color(red: 22 / 255, green: 27 / 255, blue: 42 / 255), Color(red: 14 / 255, green: 16 / 255, blue: 22 / 255)]
+      case (.activeNight, false):
+        return [Color(red: 245 / 255, green: 247 / 255, blue: 252 / 255), Color.white]
+      case (.activeNap, true):
+        return [Color(red: 19 / 255, green: 29 / 255, blue: 34 / 255), Color(red: 15 / 255, green: 17 / 255, blue: 20 / 255)]
+      case (.activeNap, false):
+        return [Color(red: 243 / 255, green: 249 / 255, blue: 251 / 255), Color.white]
+      case (.awakeBedtime, true):
+        return [Color(red: 22 / 255, green: 25 / 255, blue: 36 / 255), Color(red: 16 / 255, green: 16 / 255, blue: 19 / 255)]
+      case (.awakeBedtime, false):
+        return [Color(red: 246 / 255, green: 247 / 255, blue: 251 / 255), Color.white]
+      case (.awakeNap, true), (.empty, true):
+        return [Color(red: 29 / 255, green: 23 / 255, blue: 20 / 255), Color(red: 18 / 255, green: 17 / 255, blue: 19 / 255)]
+      case (.awakeNap, false), (.empty, false):
+        return [Color(red: 253 / 255, green: 248 / 255, blue: 242 / 255), Color.white]
+      }
+    }()
+
+    let auraColor: Color = {
+      switch heroMood {
+      case .activeNight: return LunaColors.periwinkle
+      case .activeNap: return LunaColors.nap
+      case .awakeBedtime: return LunaColors.periwinkle
+      case .awakeNap, .empty: return LunaColors.moonGold
+      }
+    }()
+
+    let rimGradient = LinearGradient(
+      colors: isDark
+        ? [Color.white.opacity(0.15), Color.white.opacity(0.03)]
+        : [Color.black.opacity(0.06), Color.black.opacity(0.03)],
+      startPoint: .top,
+      endPoint: .bottom
+    )
+
+    return ZStack {
+      shape.fill(
+        LinearGradient(colors: gradientColors, startPoint: .topLeading, endPoint: .bottomTrailing)
+      )
+
+      RadialGradient(
+        colors: [auraColor.opacity(isDark ? 0.16 : 0.11), .clear],
+        center: UnitPoint(x: 0.5, y: 0.14),
+        startRadius: 10,
+        endRadius: 190
+      )
+
+      if isDark && heroMood == .activeNight {
+        starFieldOverlay
+      }
+    }
+    .clipShape(shape)
+    .overlay(shape.stroke(rimGradient, lineWidth: 1))
+    .shadow(color: isDark ? .clear : Color.black.opacity(0.05), radius: 18, x: 0, y: 8)
+  }
+
+  private var starFieldOverlay: some View {
+    GeometryReader { geo in
+      let w = geo.size.width
+      let h = geo.size.height
+      let stars: [(CGFloat, CGFloat, CGFloat, Double)] = [
+        (0.11, 0.14, 2.5, 0.42),
+        (0.21, 0.28, 1.8, 0.28),
+        (0.86, 0.12, 2.8, 0.48),
+        (0.77, 0.26, 2.0, 0.30),
+        (0.91, 0.34, 1.8, 0.22),
+      ]
+      ForEach(Array(stars.enumerated()), id: \.offset) { _, star in
+        Circle()
+          .fill(Color(red: 244 / 255, green: 235 / 255, blue: 215 / 255).opacity(star.3))
+          .frame(width: star.2, height: star.2)
+          .position(x: w * star.0, y: h * star.1)
+      }
+    }
+    .allowsHitTesting(false)
+  }
+
   private func activeHeroContent(prediction: SleepWindowPrediction, session: SleepSessionData, now: Date) -> some View {
-    VStack(alignment: .leading, spacing: 12) {
-      HStack {
+    let accent = prediction.kind == .night ? LunaColors.periwinkle : LunaColors.moonGold
+    let isDark = colorScheme == .dark
+
+    return VStack(spacing: 14) {
+      BreathingMoonMedallion(
+        ringColor: accent,
+        size: isCompact ? 68 : 74
+      )
+      .padding(.top, 2)
+
+      HStack(spacing: 5) {
+        Image(systemName: prediction.kind == .night ? "moon.stars.fill" : "moon.fill")
+          .font(.caption2.weight(.semibold))
         Text("Sleeping · \(prediction.label)")
           .font(.footnote.weight(.semibold))
-          .foregroundStyle(LunaColors.warm)
-        Spacer()
+      }
+      .foregroundStyle(accent)
+      .padding(.horizontal, 12)
+      .padding(.vertical, 5)
+      .background(Capsule().fill(accent.opacity(isDark ? 0.14 : 0.12)))
+
+      Text(SleepFormatting.elapsedClock(interval: session.duration(asOf: now)))
+        .font(.system(size: isCompact ? 54 : 60, weight: .bold))
+        .tracking(-1.6)
+        .foregroundStyle(LunaColors.ink)
+        .monospacedDigit()
+        .contentTransition(.numericText())
+        .lineLimit(1)
+        .minimumScaleFactor(0.75)
+
+      HStack(spacing: 8) {
+        Button {
+          editingSession = session
+        } label: {
+          HStack(spacing: 5) {
+            Text("Started \(SleepFormatting.compactTime(session.startDate))")
+            Image(systemName: "pencil")
+              .font(.caption2.weight(.semibold))
+          }
+          .font(.caption.weight(.semibold))
+          .foregroundStyle(LunaColors.inkSecondary)
+          .padding(.horizontal, 11)
+          .padding(.vertical, 6)
+          .background(Capsule().fill(LunaColors.surfaceSubtle.opacity(isDark ? 0.85 : 1)))
+          .overlay(Capsule().stroke(LunaColors.cardBorder.opacity(isDark ? 0.08 : 0.05), lineWidth: 0.75))
+        }
+        .buttonStyle(.plain)
+        .monospacedDigit()
+
         if let wakeBy = prediction.recommendedWakeBy {
           let remaining = Int(round(wakeBy.timeIntervalSince(now) / 60))
           let wakeText: String = {
             if remaining > 0 {
-              return "Wake by \(SleepFormatting.compactTime(wakeBy)) · \(SleepFormatting.duration(minutes: remaining)) left"
+              return "Wake by \(SleepFormatting.compactTime(wakeBy)) · \(SleepFormatting.duration(minutes: remaining))"
             } else if remaining == 0 {
               return "Wake now · \(SleepFormatting.compactTime(wakeBy))"
             } else {
-              return "\(SleepFormatting.duration(minutes: abs(remaining))) past wake-by"
+              return "\(SleepFormatting.duration(minutes: abs(remaining))) past cap"
             }
           }()
+          let capColor = remaining <= 0 ? LunaColors.moonGold : LunaColors.inkSecondary
           Text(wakeText)
-            .font(.caption.weight(.medium))
-            .foregroundStyle(remaining < 0 ? LunaColors.warm : LunaColors.inkSecondary)
+            .font(.caption.weight(.semibold))
+            .foregroundStyle(capColor)
+            .padding(.horizontal, 11)
+            .padding(.vertical, 6)
+            .background(
+              Capsule().fill(remaining <= 0 ? LunaColors.moonGold.opacity(0.16) : LunaColors.surfaceSubtle.opacity(isDark ? 0.85 : 1))
+            )
+            .overlay(
+              Capsule().stroke(
+                remaining <= 0 ? LunaColors.moonGold.opacity(0.32) : LunaColors.cardBorder.opacity(isDark ? 0.08 : 0.05),
+                lineWidth: 0.75
+              )
+            )
             .monospacedDigit()
+            .lineLimit(1)
+            .minimumScaleFactor(0.8)
         }
       }
-
-      Text(SleepFormatting.elapsedClock(interval: session.duration(asOf: now)))
-        .font(.system(size: isCompact ? 42 : 48, weight: .bold))
-        .tracking(-1.2)
-        .foregroundStyle(LunaColors.ink)
-        .monospacedDigit()
-
-      Button {
-        editingSession = session
-      } label: {
-        HStack(spacing: 5) {
-          Text("Started \(SleepFormatting.compactTime(session.startDate))")
-          Image(systemName: "pencil")
-            .font(.caption2.weight(.semibold))
-        }
-        .font(.subheadline.weight(.medium))
-        .foregroundStyle(LunaColors.inkSecondary)
-        .padding(.horizontal, 10)
-        .padding(.vertical, 5)
-        .background(Capsule().fill(LunaColors.surfaceSubtle))
-      }
-      .buttonStyle(.plain)
-      .monospacedDigit()
 
       Button {
         onEndSleep(session.id)
       } label: {
         Label("End \(prediction.label)", systemImage: "sun.max.fill")
           .font(.headline)
-          .foregroundStyle(.white)
+          .foregroundStyle(LunaColors.warmCTAInk)
           .frame(maxWidth: .infinity)
-          .padding(.vertical, 14)
-          .background(Capsule().fill(LunaColors.warm))
+          .padding(.vertical, 15)
+          .background(
+            Capsule().fill(
+              LinearGradient(
+                colors: [LunaColors.moonGold, LunaColors.deepApricot],
+                startPoint: .topLeading,
+                endPoint: .bottomTrailing
+              )
+            )
+          )
+          .shadow(color: LunaColors.deepApricot.opacity(isDark ? 0.34 : 0.28), radius: 12, x: 0, y: 5)
           .contentShape(Capsule())
       }
       .buttonStyle(.plain)
-      .padding(.top, 2)
+      .padding(.top, 4)
 
-      HStack(spacing: 12) {
-        Button("-10m") { nudgeActiveStart(session: session, deltaMinutes: -10, now: now) }
-        Button("-5m") { nudgeActiveStart(session: session, deltaMinutes: -5, now: now) }
-        Button("+5m") { nudgeActiveStart(session: session, deltaMinutes: 5, now: now) }
-          .opacity(now.timeIntervalSince(session.startDate) < 60 ? 0.35 : 1)
-          .disabled(now.timeIntervalSince(session.startDate) < 60)
+      HStack(spacing: 8) {
+        nudgeChip("-10m") { nudgeActiveStart(session: session, deltaMinutes: -10, now: now) }
+        nudgeChip("-5m") { nudgeActiveStart(session: session, deltaMinutes: -5, now: now) }
+        nudgeChip("+5m", isDisabled: now.timeIntervalSince(session.startDate) < 60) {
+          nudgeActiveStart(session: session, deltaMinutes: 5, now: now)
+        }
+
         Spacer()
+
         Button {
           editingSession = session
         } label: {
           Label("Edit times", systemImage: "pencil")
+            .font(.caption.weight(.semibold))
             .foregroundStyle(LunaColors.warm)
+            .padding(.horizontal, 11)
+            .padding(.vertical, 7)
+            .background(Capsule().fill(LunaColors.warm.opacity(isDark ? 0.14 : 0.11)))
+            .contentShape(Capsule())
         }
+        .buttonStyle(.plain)
       }
-      .font(.caption.weight(.medium))
-      .foregroundStyle(LunaColors.inkSecondary)
-      .buttonStyle(.plain)
       .monospacedDigit()
+      .padding(.top, 2)
     }
+    .frame(maxWidth: .infinity)
   }
 
   private func awakeHeroContent(prediction: SleepWindowPrediction, now: Date) -> some View {
+    let isDark = colorScheme == .dark
+    let accent = prediction.kind == .night ? LunaColors.periwinkle : LunaColors.moonGold
     let minsUntil = prediction.minutesUntilCenter(asOf: now)
     let countdownText: String = {
       if minsUntil > 1 { return "in \(SleepFormatting.duration(minutes: minsUntil))" }
@@ -234,45 +469,73 @@ struct TodayView: View {
       return "\(SleepFormatting.duration(minutes: abs(minsUntil))) past"
     }()
 
-    return VStack(alignment: .leading, spacing: 10) {
-      HStack {
-        Text("\(prediction.label) DreamWindow")
-          .font(.footnote.weight(.semibold))
-          .foregroundStyle(LunaColors.inkSecondary)
+    return VStack(alignment: .leading, spacing: 12) {
+      HStack(spacing: 10) {
+        Image("LunaMoonBadge")
+          .resizable()
+          .scaledToFill()
+          .frame(width: 36, height: 36)
+          .clipShape(Circle())
+          .overlay(Circle().stroke(accent.opacity(isDark ? 0.48 : 0.36), lineWidth: 1.2))
+
+        HStack(spacing: 5) {
+          Image(systemName: prediction.kind == .night ? "moon.stars.fill" : "cloud.sun.fill")
+            .font(.caption2.weight(.semibold))
+          Text("\(prediction.label) DreamWindow")
+            .font(.footnote.weight(.semibold))
+        }
+        .foregroundStyle(accent)
+        .padding(.horizontal, 10)
+        .padding(.vertical, 5)
+        .background(Capsule().fill(accent.opacity(isDark ? 0.14 : 0.11)))
+
         Spacer()
+
         if let cap = prediction.recommendedNapCapMinutes {
           Text("Cap \(SleepFormatting.duration(minutes: cap))")
-            .font(.caption.weight(.medium))
-            .foregroundStyle(LunaColors.inkTertiary)
+            .font(.caption.weight(.semibold))
+            .foregroundStyle(LunaColors.inkSecondary)
+            .padding(.horizontal, 10)
+            .padding(.vertical, 5)
+            .background(Capsule().fill(LunaColors.surfaceSubtle.opacity(isDark ? 0.85 : 1)))
             .monospacedDigit()
         }
       }
 
       Text(SleepFormatting.shortTime(prediction.windowCenter))
-        .font(.system(size: isCompact ? 40 : 46, weight: .bold))
-        .tracking(-1.2)
+        .font(.system(size: isCompact ? 48 : 52, weight: .bold))
+        .tracking(-1.4)
         .foregroundStyle(LunaColors.ink)
         .monospacedDigit()
 
-      HStack(spacing: 6) {
-        Text("\(SleepFormatting.compactTime(prediction.windowStart)) – \(SleepFormatting.compactTime(prediction.windowEnd))")
-          .foregroundStyle(LunaColors.inkSecondary)
-        Text("·")
-          .foregroundStyle(LunaColors.inkTertiary)
+      HStack(spacing: 8) {
         Text(countdownText)
-          .fontWeight(.semibold)
+          .font(.caption.weight(.semibold))
           .foregroundStyle(LunaColors.warm)
+          .padding(.horizontal, 10)
+          .padding(.vertical, 4)
+          .background(Capsule().fill(LunaColors.warm.opacity(isDark ? 0.16 : 0.12)))
+
+        Text("\(SleepFormatting.compactTime(prediction.windowStart)) – \(SleepFormatting.compactTime(prediction.windowEnd))")
+          .font(.subheadline.weight(.medium))
+          .foregroundStyle(LunaColors.inkSecondary)
       }
-      .font(.subheadline)
       .monospacedDigit()
 
       WakeWindowBar(prediction: prediction, now: now)
         .padding(.top, 4)
 
       if prediction.shortNapAdjustmentMinutes > 0 {
-        Text("Shortened by \(prediction.shortNapAdjustmentMinutes)m after a short nap.")
-          .font(.caption)
-          .foregroundStyle(LunaColors.inkSecondary)
+        HStack(spacing: 5) {
+          Image(systemName: "arrow.down.right")
+            .font(.caption2.weight(.semibold))
+          Text("Shortened by \(prediction.shortNapAdjustmentMinutes)m after a short nap.")
+            .font(.caption.weight(.medium))
+        }
+        .foregroundStyle(LunaColors.inkSecondary)
+        .padding(.horizontal, 10)
+        .padding(.vertical, 5)
+        .background(Capsule().fill(LunaColors.surfaceSubtle.opacity(isDark ? 0.85 : 1)))
       }
 
       Button {
@@ -280,52 +543,95 @@ struct TodayView: View {
       } label: {
         Label("Start \(prediction.label)", systemImage: "moon.fill")
           .font(.headline)
-          .foregroundStyle(LunaColors.primaryButtonInk)
+          .foregroundStyle(isDark ? LunaColors.warmCTAInk : LunaColors.primaryButtonInk)
           .frame(maxWidth: .infinity)
-          .padding(.vertical, 14)
-          .background(Capsule().fill(LunaColors.primaryButtonFill))
+          .padding(.vertical, 15)
+          .background(
+            Capsule().fill(
+              isDark
+                ? LinearGradient(
+                    colors: [LunaColors.moonGold, LunaColors.deepApricot],
+                    startPoint: .topLeading,
+                    endPoint: .bottomTrailing
+                  )
+                : LinearGradient(
+                    colors: [LunaColors.primaryButtonFill, LunaColors.primaryButtonFill],
+                    startPoint: .topLeading,
+                    endPoint: .bottomTrailing
+                  )
+            )
+          )
+          .shadow(color: (isDark ? LunaColors.deepApricot : Color.black).opacity(isDark ? 0.30 : 0.14), radius: 12, x: 0, y: 5)
           .contentShape(Capsule())
       }
       .buttonStyle(.plain)
       .padding(.top, 4)
 
-      HStack(spacing: 12) {
-        Button("-15m") { onQuickNudge(-15) }
-        Button("Reset") { onQuickNudge(0) }
-          .opacity(baby.sweetSpotOffsetMinutes == 0 ? 0.35 : 1)
-          .disabled(baby.sweetSpotOffsetMinutes == 0)
-        Button("+15m") { onQuickNudge(15) }
+      HStack(spacing: 8) {
+        nudgeChip("-15m") { onQuickNudge(-15) }
+        nudgeChip("Reset", isDisabled: baby.sweetSpotOffsetMinutes == 0) { onQuickNudge(0) }
+        nudgeChip("+15m") { onQuickNudge(15) }
         Spacer()
         if baby.sweetSpotOffsetMinutes != 0 {
           Text(baby.sweetSpotOffsetMinutes > 0 ? "+\(baby.sweetSpotOffsetMinutes)m offset" : "\(baby.sweetSpotOffsetMinutes)m offset")
+            .font(.caption.weight(.semibold))
             .foregroundStyle(LunaColors.warm)
+            .padding(.horizontal, 10)
+            .padding(.vertical, 6)
+            .background(Capsule().fill(LunaColors.warm.opacity(isDark ? 0.14 : 0.11)))
         }
       }
-      .font(.caption.weight(.medium))
-      .foregroundStyle(LunaColors.inkSecondary)
-      .buttonStyle(.plain)
       .monospacedDigit()
     }
   }
 
+  private func nudgeChip(_ title: String, isDisabled: Bool = false, action: @escaping () -> Void) -> some View {
+    let isDark = colorScheme == .dark
+    return Button(action: action) {
+      Text(title)
+        .font(.caption.weight(.semibold))
+        .foregroundStyle(LunaColors.inkSecondary)
+        .padding(.horizontal, 11)
+        .padding(.vertical, 7)
+        .background(Capsule().fill(LunaColors.surfaceSubtle.opacity(isDark ? 0.90 : 1)))
+        .overlay(Capsule().stroke(LunaColors.cardBorder.opacity(isDark ? 0.08 : 0.05), lineWidth: 0.75))
+        .contentShape(Capsule())
+    }
+    .buttonStyle(.plain)
+    .opacity(isDisabled ? 0.35 : 1)
+    .disabled(isDisabled)
+  }
+
   private var emptyHeroContent: some View {
-    VStack(alignment: .leading, spacing: 12) {
+    VStack(spacing: 14) {
+      BreathingMoonMedallion(ringColor: LunaColors.moonGold, size: 64)
+        .padding(.top, 2)
+
       Text("Ready to track")
         .font(.title2.bold())
         .foregroundStyle(LunaColors.ink)
       Text("Start a sleep session or import your Huckleberry CSV in Settings to unlock personalized DreamWindows.")
         .font(.subheadline)
         .foregroundStyle(LunaColors.inkSecondary)
+        .multilineTextAlignment(.center)
       HStack(spacing: 10) {
         Button {
           onStartSleep(.nap)
         } label: {
           Label("Start Nap", systemImage: "moon.fill")
             .font(.subheadline.weight(.semibold))
-            .foregroundStyle(LunaColors.primaryButtonInk)
+            .foregroundStyle(LunaColors.warmCTAInk)
             .frame(maxWidth: .infinity)
-            .padding(.vertical, 12)
-            .background(Capsule().fill(LunaColors.primaryButtonFill))
+            .padding(.vertical, 13)
+            .background(
+              Capsule().fill(
+                LinearGradient(
+                  colors: [LunaColors.moonGold, LunaColors.deepApricot],
+                  startPoint: .topLeading,
+                  endPoint: .bottomTrailing
+                )
+              )
+            )
         }
         Button {
           onStartSleep(.night)
@@ -334,16 +640,100 @@ struct TodayView: View {
             .font(.subheadline.weight(.semibold))
             .foregroundStyle(LunaColors.ink)
             .frame(maxWidth: .infinity)
-            .padding(.vertical, 12)
+            .padding(.vertical, 13)
             .background(Capsule().fill(LunaColors.surfaceSubtle))
+            .overlay(Capsule().stroke(LunaColors.cardBorder.opacity(colorScheme == .dark ? 0.08 : 0.06), lineWidth: 0.75))
         }
       }
       .buttonStyle(.plain)
+      .padding(.top, 2)
+    }
+    .frame(maxWidth: .infinity)
+  }
+
+  private func tonightSummaryCard(activeSession: SleepSessionData) -> some View {
+    let isDark = colorScheme == .dark
+    return TimelineView(.periodic(from: activeSession.startDate.addingTimeInterval(0.05), by: 30)) { ctx in
+      let summary = NightWakeAnalyzer.currentNightSummary(
+        sessions: sessions,
+        activeSession: activeSession,
+        now: ctx.date
+      )
+      VStack(alignment: .leading, spacing: 12) {
+        HStack(spacing: 6) {
+          Image(systemName: "moon.stars.fill")
+            .font(.caption.weight(.semibold))
+            .foregroundStyle(LunaColors.periwinkle)
+          Text("Tonight")
+            .font(LunaType.cardTitle)
+            .foregroundStyle(LunaColors.ink)
+          Spacer()
+          Text("Total \(SleepFormatting.duration(interval: summary.totalAsleepInterval))")
+            .font(LunaType.rowSub.weight(.medium))
+            .foregroundStyle(LunaColors.inkSecondary)
+            .monospacedDigit()
+        }
+
+        HStack(spacing: 10) {
+          tonightStatTile(
+            label: "Bedtime",
+            value: SleepFormatting.compactTime(summary.bedtimeStart),
+            tint: LunaColors.periwinkle
+          )
+          tonightStatTile(
+            label: "Wakes",
+            value: "\(summary.wakeCount)",
+            tint: summary.wakeCount > 0 ? LunaColors.wake : LunaColors.nap
+          )
+          tonightStatTile(
+            label: "Longest",
+            value: SleepFormatting.duration(interval: summary.longestStretchInterval),
+            tint: LunaColors.moonGold
+          )
+        }
+      }
+      .padding(16)
+      .background(
+        RoundedRectangle(cornerRadius: 18, style: .continuous)
+          .fill(LunaColors.surface)
+      )
+      .overlay(
+        RoundedRectangle(cornerRadius: 18, style: .continuous)
+          .stroke(LunaColors.cardBorder.opacity(isDark ? 0.07 : 0.05), lineWidth: 1)
+      )
     }
   }
 
+  private func tonightStatTile(label: String, value: String, tint: Color) -> some View {
+    let isDark = colorScheme == .dark
+    return VStack(alignment: .leading, spacing: 4) {
+      HStack(spacing: 4) {
+        Circle()
+          .fill(tint)
+          .frame(width: 6, height: 6)
+        Text(label)
+          .font(LunaType.statLabel)
+          .foregroundStyle(LunaColors.inkSecondary)
+      }
+      Text(value)
+        .font(LunaType.statValue)
+        .foregroundStyle(LunaColors.ink)
+        .monospacedDigit()
+        .lineLimit(1)
+        .minimumScaleFactor(0.8)
+    }
+    .frame(maxWidth: .infinity, alignment: .leading)
+    .padding(.horizontal, 12)
+    .padding(.vertical, 10)
+    .background(
+      RoundedRectangle(cornerRadius: 13, style: .continuous)
+        .fill(LunaColors.surfaceSubtle.opacity(isDark ? 0.72 : 0.90))
+    )
+  }
+
   private func upNextSection(slots: [UpcomingSleepSlot]) -> some View {
-    VStack(alignment: .leading, spacing: 8) {
+    let isDark = colorScheme == .dark
+    return VStack(alignment: .leading, spacing: 8) {
       Text("Up Next")
         .font(LunaType.sectionHeader)
         .foregroundStyle(LunaColors.inkSecondary)
@@ -351,13 +741,15 @@ struct TodayView: View {
 
       VStack(spacing: 0) {
         ForEach(Array(slots.enumerated()), id: \.element.id) { idx, slot in
-          HStack(spacing: 10) {
-            Circle()
-              .strokeBorder(
-                slot.kind == .night ? LunaColors.night : LunaColors.warm,
-                style: StrokeStyle(lineWidth: 1.5, dash: [2, 2])
-              )
-              .frame(width: 8, height: 8)
+          let slotTint = slot.kind == .night ? LunaColors.periwinkle : LunaColors.warm
+          let slotIcon = slot.kind == .night ? "moon.stars.fill" : "cloud.sun.fill"
+
+          HStack(spacing: 12) {
+            Image(systemName: slotIcon)
+              .font(.system(size: 11, weight: .semibold))
+              .foregroundStyle(slotTint)
+              .frame(width: 26, height: 26)
+              .background(Circle().fill(slotTint.opacity(isDark ? 0.16 : 0.12)))
 
             VStack(alignment: .leading, spacing: 2) {
               Text(slot.label)
@@ -374,7 +766,7 @@ struct TodayView: View {
             Spacer()
 
             Text("~\(SleepFormatting.compactTime(slot.targetTime))")
-              .font(LunaType.rowTime.weight(.medium))
+              .font(LunaType.rowTime.weight(.semibold))
               .foregroundStyle(LunaColors.inkSecondary)
               .monospacedDigit()
           }
@@ -383,21 +775,26 @@ struct TodayView: View {
 
           if idx < slots.count - 1 {
             Divider()
-              .padding(.leading, 32)
+              .padding(.leading, 52)
           }
         }
       }
-      .background(RoundedRectangle(cornerRadius: 16, style: .continuous).fill(LunaColors.surface))
+      .background(RoundedRectangle(cornerRadius: 18, style: .continuous).fill(LunaColors.surface))
+      .overlay(
+        RoundedRectangle(cornerRadius: 18, style: .continuous)
+          .stroke(LunaColors.cardBorder.opacity(isDark ? 0.07 : 0.05), lineWidth: 1)
+      )
     }
   }
 
-  private func dayPaceCard(prediction: SleepWindowPrediction) -> some View {
+  private func dayPaceCard(prediction: SleepWindowPrediction, title: String) -> some View {
     let minGoal = prediction.daySleepGoalMinutes.lowerBound
     let maxGoal = max(1, prediction.daySleepGoalMinutes.upperBound)
     let fillFraction = min(1.0, Double(prediction.todayDaySleepMinutes) / Double(maxGoal))
     let minMarkerFraction = min(1.0, Double(minGoal) / Double(maxGoal))
     let isActiveNap = prediction.isActiveSleep && prediction.kind == .nap
-    let isBridgeNap = prediction.kind == .nap && prediction.completedNapsToday >= prediction.targetNapCount
+    let isActiveNight = prediction.isActiveSleep && prediction.kind == .night
+    let isBridgeNap = !isActiveNight && prediction.kind == .nap && prediction.completedNapsToday >= prediction.targetNapCount
     let pillCount = isBridgeNap ? prediction.completedNapsToday + 1 : prediction.targetNapCount
     let napStatus: String = {
       if isActiveNap {
@@ -414,7 +811,7 @@ struct TodayView: View {
     return VStack(alignment: .leading, spacing: 12) {
       HStack(alignment: .firstTextBaseline) {
         HStack(alignment: .firstTextBaseline, spacing: 6) {
-          Text("Day sleep")
+          Text(title)
             .font(LunaType.statLabel)
             .foregroundStyle(LunaColors.inkSecondary)
           Text(SleepFormatting.duration(minutes: prediction.todayDaySleepMinutes))
@@ -482,5 +879,57 @@ struct TodayView: View {
     let proposed = session.startDate.addingTimeInterval(TimeInterval(deltaMinutes * 60))
     updated.startDate = min(now, proposed)
     onSaveSession(updated)
+  }
+}
+
+/// Dedicated child view so the 1-second timer redraw inside `TodayView`
+/// never restarts the gentle breathing halo animation.
+private struct BreathingMoonMedallion: View {
+  let ringColor: Color
+  let size: CGFloat
+
+  @Environment(\.accessibilityReduceMotion) private var reduceMotion
+  @Environment(\.colorScheme) private var colorScheme
+  @State private var pulse = false
+
+  var body: some View {
+    let isDark = colorScheme == .dark
+    ZStack {
+      Circle()
+        .fill(
+          RadialGradient(
+            colors: [ringColor.opacity(isDark ? 0.30 : 0.18), .clear],
+            center: .center,
+            startRadius: size * 0.25,
+            endRadius: size * 0.92
+          )
+        )
+        .frame(width: size * 1.85, height: size * 1.85)
+        .scaleEffect(pulse ? 1.07 : 0.94)
+        .opacity(pulse ? 1.0 : 0.72)
+
+      Circle()
+        .stroke(ringColor.opacity(isDark ? 0.22 : 0.18), lineWidth: 1)
+        .frame(width: size + 16, height: size + 16)
+        .scaleEffect(pulse ? 1.04 : 0.97)
+
+      Image("LunaMoonBadge")
+        .resizable()
+        .scaledToFill()
+        .frame(width: size, height: size)
+        .clipShape(Circle())
+        .overlay(
+          Circle()
+            .stroke(ringColor.opacity(isDark ? 0.52 : 0.38), lineWidth: 1.5)
+        )
+        .shadow(color: ringColor.opacity(isDark ? 0.28 : 0.16), radius: 10, x: 0, y: 4)
+    }
+    .frame(width: size + 24, height: size + 24)
+    .onAppear {
+      guard !reduceMotion else { return }
+      withAnimation(.easeInOut(duration: 3.6).repeatForever(autoreverses: true)) {
+        pulse = true
+      }
+    }
   }
 }

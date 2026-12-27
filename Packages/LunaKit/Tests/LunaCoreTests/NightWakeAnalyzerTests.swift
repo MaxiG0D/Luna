@@ -107,4 +107,70 @@ struct NightWakeAnalyzerTests {
     #expect(SleepFormatting.formatMinutesFromMidnight(5, locale: ca) == "00:05")
     #expect(SleepFormatting.formatMinutesFromMidnight(13 * 60 + 25, locale: ca) == "13:25")
   }
+
+  @Test("currentNightSummary handles first stretch and excludes prior morning")
+  func currentNightSummaryFirstStretch() {
+    let babyID = UUID()
+    let prevMorning = SleepSessionData(
+      babyID: babyID,
+      startDate: date(2026, 12, 26, 4, 0),
+      endDate: date(2026, 12, 26, 7, 0),
+      kind: .night
+    )
+    let nap = SleepSessionData(
+      babyID: babyID,
+      startDate: date(2026, 12, 26, 13, 0),
+      endDate: date(2026, 12, 26, 14, 15),
+      kind: .nap
+    )
+    let active = SleepSessionData(
+      babyID: babyID,
+      startDate: date(2026, 12, 26, 21, 6),
+      endDate: nil,
+      kind: .night
+    )
+    let now = date(2026, 12, 26, 21, 21)
+    let summary = NightWakeAnalyzer.currentNightSummary(
+      sessions: [prevMorning, nap, active],
+      activeSession: active,
+      now: now
+    )
+    #expect(summary.bedtimeStart == active.startDate)
+    #expect(summary.wakeCount == 0)
+    #expect(Int(summary.totalAsleepInterval) == 15 * 60)
+    #expect(Int(summary.longestStretchInterval) == 15 * 60)
+  }
+
+  @Test("currentNightSummary aggregates multi-stretch night across wakes")
+  func currentNightSummaryAfterTwoWakes() {
+    let babyID = UUID()
+    let s1 = SleepSessionData(
+      babyID: babyID,
+      startDate: date(2026, 12, 26, 19, 30),
+      endDate: date(2026, 12, 26, 22, 30),
+      kind: .night
+    )
+    let s2 = SleepSessionData(
+      babyID: babyID,
+      startDate: date(2026, 12, 26, 22, 50),
+      endDate: date(2026, 12, 27, 0, 20),
+      kind: .night
+    )
+    let active = SleepSessionData(
+      babyID: babyID,
+      startDate: date(2026, 12, 27, 0, 40),
+      endDate: nil,
+      kind: .night
+    )
+    let now = date(2026, 12, 27, 1, 10)
+    let summary = NightWakeAnalyzer.currentNightSummary(
+      sessions: [s1, s2, active],
+      activeSession: active,
+      now: now
+    )
+    #expect(summary.bedtimeStart == s1.startDate)
+    #expect(summary.wakeCount == 2)
+    #expect(Int(summary.totalAsleepInterval) == (180 + 90 + 30) * 60)
+    #expect(Int(summary.longestStretchInterval) == 180 * 60)
+  }
 }

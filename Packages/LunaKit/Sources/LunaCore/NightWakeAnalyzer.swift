@@ -51,6 +51,25 @@ public struct WakeTagFrequency: Identifiable, Sendable, Equatable {
   public var id: WakeTag { tag }
 }
 
+public struct ActiveNightSummary: Sendable, Equatable {
+  public let bedtimeStart: Date
+  public let totalAsleepInterval: TimeInterval
+  public let longestStretchInterval: TimeInterval
+  public let wakeCount: Int
+
+  public init(
+    bedtimeStart: Date,
+    totalAsleepInterval: TimeInterval,
+    longestStretchInterval: TimeInterval,
+    wakeCount: Int
+  ) {
+    self.bedtimeStart = bedtimeStart
+    self.totalAsleepInterval = totalAsleepInterval
+    self.longestStretchInterval = longestStretchInterval
+    self.wakeCount = wakeCount
+  }
+}
+
 public struct NightWakingReport: Sendable, Equatable {
   public let rangeDays: Int
   public let nights: [NightSummary]
@@ -258,6 +277,44 @@ public enum NightWakeAnalyzer {
       return calendar.date(byAdding: .day, value: -1, to: day) ?? day
     }
     return day
+  }
+
+  /// Summarizes the ongoing night sleep cluster ending with `activeSession`.
+  /// Consecutive `.night` segments separated by <= 3 hours belong to the same night.
+  public static func currentNightSummary(
+    sessions: [SleepSessionData],
+    activeSession: SleepSessionData,
+    now: Date = .now
+  ) -> ActiveNightSummary {
+    let maxClusterGapSeconds: TimeInterval = 3 * 3600
+    var priorNights = sessions
+      .filter { $0.kind == .night && $0.id != activeSession.id && $0.startDate <= activeSession.startDate }
+      .sorted { $0.startDate < $1.startDate }
+    priorNights.append(activeSession)
+
+    var cluster: [SleepSessionData] = [activeSession]
+    for index in stride(from: priorNights.count - 2, through: 0, by: -1) {
+      let candidate = priorNights[index]
+      let next = cluster[0]
+      let candidateEnd = candidate.endDate ?? next.startDate
+      let gap = next.startDate.timeIntervalSince(candidateEnd)
+      if gap <= maxClusterGapSeconds {
+        cluster.insert(candidate, at: 0)
+      } else {
+        break
+      }
+    }
+
+    let bedtimeStart = cluster.first?.startDate ?? activeSession.startDate
+    let durations = cluster.map { $0.duration(asOf: now) }
+    let total = durations.reduce(0, +)
+    let longest = durations.max() ?? 0
+    return ActiveNightSummary(
+      bedtimeStart: bedtimeStart,
+      totalAsleepInterval: total,
+      longestStretchInterval: longest,
+      wakeCount: max(0, cluster.count - 1)
+    )
   }
 
   private static func buildBalance(for nights: [NightSummary]) -> DaytimeBalanceComparison? {
