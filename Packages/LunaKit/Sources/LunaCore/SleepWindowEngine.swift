@@ -53,6 +53,8 @@ public struct SleepWindowPrediction: Sendable, Equatable {
   public let usedPersonalSamples: Int
   public let baselineWakeWindowsMinutes: [Int]
   public let upcomingSlots: [UpcomingSleepSlot]
+  public let isNightWake: Bool
+  public let lastCompletedSession: SleepSessionData?
 
   public init(
     isActiveSleep: Bool,
@@ -75,7 +77,9 @@ public struct SleepWindowPrediction: Sendable, Equatable {
     shortNapAdjustmentMinutes: Int,
     usedPersonalSamples: Int,
     baselineWakeWindowsMinutes: [Int],
-    upcomingSlots: [UpcomingSleepSlot]
+    upcomingSlots: [UpcomingSleepSlot],
+    isNightWake: Bool = false,
+    lastCompletedSession: SleepSessionData? = nil
   ) {
     self.isActiveSleep = isActiveSleep
     self.activeSession = activeSession
@@ -98,6 +102,8 @@ public struct SleepWindowPrediction: Sendable, Equatable {
     self.usedPersonalSamples = usedPersonalSamples
     self.baselineWakeWindowsMinutes = baselineWakeWindowsMinutes
     self.upcomingSlots = upcomingSlots
+    self.isNightWake = isNightWake
+    self.lastCompletedSession = lastCompletedSession
   }
 
   public func minutesUntilWindow(asOf now: Date) -> Int {
@@ -129,6 +135,8 @@ public enum SleepWindowEngine {
   public static let minimumCountedNapMinutes = 20
   public static let earliestBedtimeBufferMinutes = 75
   public static let defaultDayWakeStartHour = 5
+  public static let nightWakeMorningCutoffHour = 6
+  public static let maxNightWakeGapMinutes = 180
 
   private static func shortNapTrimMinutes(forNapDurationMinutes minutes: Int) -> Int {
     guard minutes > 0 && minutes < minimumShortNapThresholdMinutes else { return 0 }
@@ -383,6 +391,48 @@ public enum SleepWindowEngine {
     let lastWake = lastCompleted.1
     let awakeMinutes = max(0, Int(now.timeIntervalSince(lastWake) / 60))
 
+    let isOvernightTime: (Date) -> Bool = { date in
+      let hour = calendar.component(.hour, from: date)
+      if hour >= 18 || hour < nightWakeMorningCutoffHour {
+        return true
+      }
+      let dStart = calendar.startOfDay(for: date)
+      let dBedtime = calendar.date(byAdding: .minute, value: profile.bedtimeMinutesFromMidnight, to: dStart) ?? dStart
+      let dEarliest = dBedtime.addingTimeInterval(TimeInterval(-earliestBedtimeBufferMinutes * 60))
+      return date >= dEarliest
+    }
+    let isNightWake = lastSession.kind == .night
+      && awakeMinutes <= maxNightWakeGapMinutes
+      && isOvernightTime(lastWake)
+      && isOvernightTime(now)
+    if isNightWake {
+      return SleepWindowPrediction(
+        isActiveSleep: false,
+        activeSession: nil,
+        label: "Night",
+        kind: .night,
+        targetNapCount: napCount,
+        completedNapsToday: completedNapSlotCount,
+        lastWakeDate: lastWake,
+        awakeMinutes: awakeMinutes,
+        predictedWakeWindowMinutes: 0,
+        windowCenter: lastWake,
+        windowStart: lastWake,
+        windowEnd: lastWake,
+        recommendedWakeBy: nil,
+        recommendedNapCapMinutes: nil,
+        estimatedBedtime: nil,
+        todayDaySleepMinutes: todayDaySleepMinutes,
+        daySleepGoalMinutes: daySleepGoal,
+        shortNapAdjustmentMinutes: 0,
+        usedPersonalSamples: 0,
+        baselineWakeWindowsMinutes: baseWindows,
+        upcomingSlots: [],
+        isNightWake: true,
+        lastCompletedSession: lastSession
+      )
+    }
+
     // Short-nap adjustment: trim next wake window after a catnap (< 45 min).
     let shortNapAdjustment = lastSession.kind == .nap
       ? shortNapTrimMinutes(forNapDurationMinutes: lastSession.durationMinutes(asOf: now))
@@ -506,7 +556,9 @@ public enum SleepWindowEngine {
       shortNapAdjustmentMinutes: shortNapAdjustment,
       usedPersonalSamples: usedSamples,
       baselineWakeWindowsMinutes: baseWindows,
-      upcomingSlots: upcoming
+      upcomingSlots: upcoming,
+      isNightWake: false,
+      lastCompletedSession: lastSession
     )
   }
 

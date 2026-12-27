@@ -19,6 +19,7 @@ public struct SleepLiveActivityAttributes: ActivityAttributes, Sendable {
     public var estimatedBedtime: Date?
     public var isNight: Bool
     public var isTargetReached: Bool
+    public var isNightWake: Bool
 
     public init(
       isSleeping: Bool = true,
@@ -31,7 +32,8 @@ public struct SleepLiveActivityAttributes: ActivityAttributes, Sendable {
       recommendedWakeBy: Date? = nil,
       estimatedBedtime: Date? = nil,
       isNight: Bool = false,
-      isTargetReached: Bool = false
+      isTargetReached: Bool = false,
+      isNightWake: Bool = false
     ) {
       self.isSleeping = isSleeping
       self.sessionID = sessionID
@@ -44,6 +46,38 @@ public struct SleepLiveActivityAttributes: ActivityAttributes, Sendable {
       self.estimatedBedtime = estimatedBedtime
       self.isNight = isNight
       self.isTargetReached = isTargetReached
+      self.isNightWake = isNightWake
+    }
+
+    private enum CodingKeys: String, CodingKey {
+      case isSleeping
+      case sessionID
+      case startDate
+      case targetDate
+      case windowStart
+      case windowEnd
+      case label
+      case recommendedWakeBy
+      case estimatedBedtime
+      case isNight
+      case isTargetReached
+      case isNightWake
+    }
+
+    public init(from decoder: Decoder) throws {
+      let container = try decoder.container(keyedBy: CodingKeys.self)
+      self.isSleeping = try container.decode(Bool.self, forKey: .isSleeping)
+      self.sessionID = try container.decodeIfPresent(UUID.self, forKey: .sessionID)
+      self.startDate = try container.decode(Date.self, forKey: .startDate)
+      self.targetDate = try container.decodeIfPresent(Date.self, forKey: .targetDate)
+      self.windowStart = try container.decodeIfPresent(Date.self, forKey: .windowStart)
+      self.windowEnd = try container.decodeIfPresent(Date.self, forKey: .windowEnd)
+      self.label = try container.decode(String.self, forKey: .label)
+      self.recommendedWakeBy = try container.decodeIfPresent(Date.self, forKey: .recommendedWakeBy)
+      self.estimatedBedtime = try container.decodeIfPresent(Date.self, forKey: .estimatedBedtime)
+      self.isNight = try container.decode(Bool.self, forKey: .isNight)
+      self.isTargetReached = try container.decode(Bool.self, forKey: .isTargetReached)
+      self.isNightWake = try container.decodeIfPresent(Bool.self, forKey: .isNightWake) ?? false
     }
   }
 
@@ -82,6 +116,25 @@ public struct SleepLiveActivityAttributes: ActivityAttributes, Sendable {
     }
 
     guard showAwake else { return nil }
+    if prediction.isNightWake {
+      let wakeDate = prediction.lastWakeDate ?? now
+      let expireDate = wakeDate.addingTimeInterval(TimeInterval(SleepWindowEngine.maxNightWakeGapMinutes * 60))
+      let state = ContentState(
+        isSleeping: false,
+        sessionID: nil,
+        startDate: wakeDate,
+        targetDate: nil,
+        windowStart: nil,
+        windowEnd: nil,
+        label: "Night wake",
+        recommendedWakeBy: nil,
+        estimatedBedtime: nil,
+        isNight: true,
+        isTargetReached: false,
+        isNightWake: true
+      )
+      return ActivityContent(state: state, staleDate: expireDate > now ? expireDate : nil)
+    }
     let fallbackAnchor = prediction.windowCenter.addingTimeInterval(-3600)
     let anchor = min(
       prediction.lastWakeDate ?? fallbackAnchor,
@@ -128,7 +181,7 @@ public actor LunaLiveActivityController {
     }
     if let existing = liveActivities.first {
       let state = existing.content.state
-      let mode = state.isSleeping ? "Sleeping" : "Next"
+      let mode = state.isSleeping ? "Sleeping" : (state.isNightWake ? "Awake" : "Next")
       return "Active · \(mode): \(state.label)"
     }
     return lastStatus
@@ -163,7 +216,7 @@ public actor LunaLiveActivityController {
     let liveActivities = Activity<SleepLiveActivityAttributes>.activities.filter {
       $0.activityState == .active || $0.activityState == .stale
     }
-    let mode = content.state.isSleeping ? "Sleeping" : "Next"
+    let mode = content.state.isSleeping ? "Sleeping" : (content.state.isNightWake ? "Awake" : "Next")
 
     if let existing = liveActivities.first(where: {
       $0.attributes.babyID == baby.id && ($0.attributes.babyName == expectedName || !allowCreation)

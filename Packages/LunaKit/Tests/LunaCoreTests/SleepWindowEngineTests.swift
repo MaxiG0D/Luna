@@ -262,4 +262,117 @@ struct SleepWindowEngineTests {
     #expect(pred?.upcomingSlots.map(\.label) == ["Bedtime"])
     #expect(pred?.estimatedBedtime != nil)
   }
+
+  @Test("Evening false start / post-bedtime wake returns night wake mode")
+  func eveningNightWakeMode() {
+    let profile = fiveMonthProfile()
+    let stretch = SleepSessionData(
+      babyID: profile.id,
+      startDate: date(2026, 12, 26, 21, 6),
+      endDate: date(2026, 12, 26, 22, 10),
+      kind: .night
+    )
+    let pred = SleepWindowEngine.predict(
+      for: profile,
+      sessions: [stretch],
+      now: date(2026, 12, 26, 22, 15),
+      calendar: cal
+    )
+    #expect(pred?.isNightWake == true)
+    #expect(pred?.isActiveSleep == false)
+    #expect(pred?.kind == .night)
+    #expect(pred?.label == "Night")
+    #expect(pred?.upcomingSlots.isEmpty == true)
+    #expect(pred?.estimatedBedtime == nil)
+    #expect(pred?.lastWakeDate == date(2026, 12, 26, 22, 10))
+    #expect(pred?.awakeMinutes == 5)
+    #expect(pred?.lastCompletedSession == stretch)
+  }
+
+  @Test("Overnight wake after midnight stays in night wake mode without Nap 1")
+  func overnightAfterMidnightWakeMode() {
+    let profile = fiveMonthProfile()
+    let stretch = SleepSessionData(
+      babyID: profile.id,
+      startDate: date(2026, 12, 26, 21, 6),
+      endDate: date(2026, 12, 27, 2, 20),
+      kind: .night
+    )
+    let pred = SleepWindowEngine.predict(
+      for: profile,
+      sessions: [stretch],
+      now: date(2026, 12, 27, 2, 35),
+      calendar: cal
+    )
+    #expect(pred?.isNightWake == true)
+    #expect(pred?.kind == .night)
+    #expect(pred?.upcomingSlots.isEmpty == true)
+    #expect(pred?.estimatedBedtime == nil)
+    #expect(pred?.awakeMinutes == 15)
+  }
+
+  @Test("Pre-dawn wake at 5:15 stays night wake until 6:00 morning cutoff")
+  func preDawnWakeTransitionsAtSix() {
+    let profile = fiveMonthProfile()
+    let stretch = SleepSessionData(
+      babyID: profile.id,
+      startDate: date(2026, 12, 26, 21, 0),
+      endDate: date(2026, 12, 27, 5, 15),
+      kind: .night
+    )
+    let preDawn = SleepWindowEngine.predict(
+      for: profile,
+      sessions: [stretch],
+      now: date(2026, 12, 27, 5, 25),
+      calendar: cal
+    )
+    #expect(preDawn?.isNightWake == true)
+    #expect(preDawn?.upcomingSlots.isEmpty == true)
+
+    let afterSix = SleepWindowEngine.predict(
+      for: profile,
+      sessions: [stretch],
+      now: date(2026, 12, 27, 6, 5),
+      calendar: cal
+    )
+    #expect(afterSix?.isNightWake == false)
+    #expect(afterSix?.label == "Nap 1")
+  }
+
+  @Test("Morning wake at 6:30 predicts Nap 1 immediately")
+  func morningWakePredictsNap1() {
+    let profile = fiveMonthProfile()
+    let stretch = SleepSessionData(
+      babyID: profile.id,
+      startDate: date(2026, 12, 26, 20, 0),
+      endDate: date(2026, 12, 27, 6, 30),
+      kind: .night
+    )
+    let pred = SleepWindowEngine.predict(
+      for: profile,
+      sessions: [stretch],
+      now: date(2026, 12, 27, 6, 45),
+      calendar: cal
+    )
+    #expect(pred?.isNightWake == false)
+    #expect(pred?.label == "Nap 1")
+  }
+
+  @Test("Stale night wake over 3 hours exits night wake mode")
+  func staleNightWakeExitsNightWakeMode() {
+    let profile = fiveMonthProfile()
+    let stretch = SleepSessionData(
+      babyID: profile.id,
+      startDate: date(2026, 12, 26, 19, 30),
+      endDate: date(2026, 12, 26, 21, 30),
+      kind: .night
+    )
+    let pred = SleepWindowEngine.predict(
+      for: profile,
+      sessions: [stretch],
+      now: date(2026, 12, 27, 1, 0),
+      calendar: cal
+    )
+    #expect(pred?.isNightWake == false)
+  }
 }

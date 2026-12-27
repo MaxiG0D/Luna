@@ -38,6 +38,18 @@ struct SleepWindowWidgetView: View {
           Text("Sleeping")
             .font(.caption2)
             .foregroundStyle(.secondary)
+        } else if prediction.isNightWake, let wakeDate = prediction.lastWakeDate {
+          Text("Night wake")
+            .font(.caption.weight(.semibold))
+            .foregroundStyle(.secondary)
+          Spacer()
+          Text(wakeDate, style: .timer)
+            .font(.system(.title, design: .default).bold())
+            .monospacedDigit()
+          Text("Awake since \(SleepFormatting.compactTime(wakeDate))")
+            .font(.caption2)
+            .foregroundStyle(.secondary)
+            .monospacedDigit()
         } else {
           Text("\(prediction.label) in")
             .font(.caption.weight(.semibold))
@@ -84,6 +96,17 @@ struct SleepWindowWidgetView: View {
               Text("Started \(SleepFormatting.shortTime(active.startDate))")
                 .font(.caption2)
                 .foregroundStyle(.secondary)
+            } else if prediction.isNightWake, let wakeDate = prediction.lastWakeDate {
+              Text("Night wake")
+                .font(.caption.weight(.semibold))
+                .foregroundStyle(.secondary)
+              Text(wakeDate, style: .timer)
+                .font(.system(size: 28, weight: .bold))
+                .monospacedDigit()
+              Text("Awake since \(SleepFormatting.shortTime(wakeDate))")
+                .font(.caption2)
+                .foregroundStyle(.secondary)
+                .monospacedDigit()
             } else {
               Text("\(prediction.label) DreamWindow")
                 .font(.caption.weight(.semibold))
@@ -104,6 +127,16 @@ struct SleepWindowWidgetView: View {
           if prediction.isActiveSleep, let active = prediction.activeSession {
             Button(intent: EndSleepIntent(sessionID: active.id.uuidString)) {
               Text("End")
+                .font(.caption.weight(.semibold))
+                .padding(.horizontal, 14)
+                .padding(.vertical, 7)
+                .background(Capsule().fill(warm))
+                .foregroundStyle(.white)
+            }
+            .buttonStyle(.plain)
+          } else if prediction.isNightWake {
+            Button(intent: StartSleepIntent(isNight: true)) {
+              Text("Resume")
                 .font(.caption.weight(.semibold))
                 .padding(.horizontal, 14)
                 .padding(.vertical, 7)
@@ -157,6 +190,10 @@ struct SleepWindowWidgetView: View {
           AccessoryWidgetBackground()
           Image(systemName: "moon.fill")
             .font(.title3)
+        } else if prediction.isNightWake {
+          AccessoryWidgetBackground()
+          Image(systemName: "moon.stars.fill")
+            .font(.title3)
         } else {
           let progress = min(1.0, max(0.0, prediction.progress(asOf: entry.date)))
           let mins = max(0, prediction.minutesUntilCenter(asOf: entry.date))
@@ -189,6 +226,17 @@ struct SleepWindowWidgetView: View {
           Text("Started \(SleepFormatting.compactTime(active.startDate))")
             .font(.caption2)
             .foregroundStyle(.secondary)
+        } else if prediction.isNightWake, let wakeDate = prediction.lastWakeDate {
+          Label("Night wake", systemImage: "moon.stars.fill")
+            .font(.caption2.weight(.semibold))
+            .foregroundStyle(.secondary)
+          Text(wakeDate, style: .timer)
+            .font(.headline)
+            .monospacedDigit()
+          Text("Awake since \(SleepFormatting.compactTime(wakeDate))")
+            .font(.caption2)
+            .foregroundStyle(.secondary)
+            .monospacedDigit()
         } else {
           Text("DreamWindow · \(prediction.label)")
             .font(.caption2.weight(.semibold))

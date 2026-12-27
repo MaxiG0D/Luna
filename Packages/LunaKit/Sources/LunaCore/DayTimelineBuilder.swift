@@ -127,7 +127,7 @@ public enum DayTimelineBuilder {
         }
       }
 
-      if isToday, let prediction, prediction.activeSession?.kind != .night {
+      if isToday, let prediction, prediction.activeSession?.kind != .night, !prediction.isNightWake {
         for slot in prediction.upcomingSlots {
           guard slot.targetTime >= dayStart && slot.targetTime < dayEnd else { continue }
           let durationHours: Double = slot.kind == .night

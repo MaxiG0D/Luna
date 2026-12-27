@@ -61,6 +61,10 @@ struct WatchWidgetView: View {
           Image(systemName: "moon.fill")
             .foregroundStyle(warm)
             .containerBackground(.clear, for: .widget)
+        } else if pred.isNightWake {
+          Image(systemName: "moon.stars.fill")
+            .foregroundStyle(warm)
+            .containerBackground(.clear, for: .widget)
         } else {
           let mins = max(0, pred.minutesUntilCenter(asOf: entry.date))
           Gauge(value: min(1, max(0, pred.progress(asOf: entry.date)))) {
@@ -82,6 +86,8 @@ struct WatchWidgetView: View {
       if let pred = entry.snapshot.prediction {
         if pred.isActiveSleep {
           Text("Sleeping · \(pred.label)")
+        } else if pred.isNightWake {
+          Text("Night wake")
         } else {
           Text("\(pred.label) · \(SleepFormatting.compactTime(pred.windowCenter))")
         }
@@ -92,12 +98,20 @@ struct WatchWidgetView: View {
     default:
       VStack(alignment: .leading, spacing: 2) {
         if let pred = entry.snapshot.prediction {
-          Text(pred.isActiveSleep ? "Sleeping" : "DreamWindow")
+          Text(pred.isActiveSleep ? "Sleeping" : (pred.isNightWake ? "Night wake" : "DreamWindow"))
             .font(.caption2.weight(.semibold))
             .foregroundStyle(.secondary)
           if pred.isActiveSleep, let active = pred.activeSession {
             Text(active.startDate, style: .timer)
               .font(.headline)
+              .monospacedDigit()
+          } else if pred.isNightWake, let wakeDate = pred.lastWakeDate {
+            Text(wakeDate, style: .timer)
+              .font(.headline)
+              .monospacedDigit()
+            Text("Awake since \(SleepFormatting.compactTime(wakeDate))")
+              .font(.caption2)
+              .foregroundStyle(.secondary)
               .monospacedDigit()
           } else {
             Text("\(pred.label) · \(SleepFormatting.shortTime(pred.windowCenter))")

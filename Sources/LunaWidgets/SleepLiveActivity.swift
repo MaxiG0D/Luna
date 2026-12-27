@@ -44,7 +44,7 @@ struct SleepLiveActivity: Widget {
                 .font(.caption.weight(.semibold))
                 .foregroundStyle(LiveActivityPalette.ivory)
                 .lineLimit(1)
-              Text(state.isSleeping ? state.label : "\(state.label) next")
+              Text(state.isSleeping || state.isNightWake ? state.label : "\(state.label) next")
                 .font(.caption2.weight(.medium))
                 .foregroundStyle(accent)
                 .lineLimit(1)
@@ -52,7 +52,7 @@ struct SleepLiveActivity: Widget {
           }
         }
         DynamicIslandExpandedRegion(.trailing) {
-          if state.isSleeping {
+          if state.isSleeping || state.isNightWake {
             Text(state.startDate, style: .timer)
               .font(.title3.bold())
               .foregroundStyle(LiveActivityPalette.ivory)
@@ -84,7 +84,7 @@ struct SleepLiveActivity: Widget {
         }
         DynamicIslandExpandedRegion(.bottom) {
           HStack {
-            Text(state.isSleeping ? sleepingSubtitleText(for: state) : awakeSubtitleText(for: state))
+            Text(state.isSleeping ? sleepingSubtitleText(for: state) : (state.isNightWake ? "Awake since \(SleepFormatting.compactTime(state.startDate))" : awakeSubtitleText(for: state)))
               .font(.caption2)
               .foregroundStyle(state.isSleeping && isReached ? LiveActivityPalette.moonGold : .secondary)
               .monospacedDigit()
@@ -111,7 +111,7 @@ struct SleepLiveActivity: Widget {
               .buttonStyle(.plain)
             } else {
               Button(intent: StartSleepIntent(isNight: state.isNight)) {
-                Label("Start", systemImage: "moon.fill")
+                Label(state.isNightWake ? "Resume" : "Start", systemImage: state.isNightWake ? "moon.stars.fill" : "moon.fill")
                   .font(.caption.weight(.semibold))
                   .padding(.horizontal, 12)
                   .padding(.vertical, 5)
@@ -135,12 +135,15 @@ struct SleepLiveActivity: Widget {
         if state.isSleeping {
           Image(systemName: "moon.zzz.fill")
             .foregroundStyle(LiveActivityPalette.moonGold)
+        } else if state.isNightWake {
+          Image(systemName: "moon.stars.fill")
+            .foregroundStyle(LiveActivityPalette.periwinkle)
         } else {
           Image(systemName: state.isNight ? "bed.double.fill" : "moon.fill")
             .foregroundStyle(accent)
         }
       } compactTrailing: {
-        if state.isSleeping {
+        if state.isSleeping || state.isNightWake {
           Text(state.startDate, style: .timer)
             .font(.caption2.weight(.semibold))
             .monospacedDigit()
@@ -159,6 +162,9 @@ struct SleepLiveActivity: Widget {
         if state.isSleeping {
           Image(systemName: "moon.zzz.fill")
             .foregroundStyle(LiveActivityPalette.moonGold)
+        } else if state.isNightWake {
+          Image(systemName: "moon.stars.fill")
+            .foregroundStyle(LiveActivityPalette.periwinkle)
         } else {
           Image(systemName: state.isNight ? "bed.double.fill" : "moon.fill")
             .foregroundStyle(accent)
@@ -235,7 +241,7 @@ private struct SleepLockScreenView: View {
 
       Spacer(minLength: 4)
 
-      if state.isSleeping {
+      if state.isSleeping || state.isNightWake {
         Text(state.startDate, style: .timer)
           .font(.headline.bold())
           .foregroundStyle(LiveActivityPalette.ivory)
@@ -315,6 +321,8 @@ private struct SleepLockScreenView: View {
         VStack(spacing: 3) {
           if state.isSleeping {
             sleepingCenter(state: state)
+          } else if state.isNightWake {
+            nightWakeCenter(state: state)
           } else if let target = state.targetDate {
             awakeCenter(state: state, target: target, accent: awakeAccent)
           }
@@ -358,15 +366,15 @@ private struct SleepLockScreenView: View {
                     )
                   )
                   .frame(width: 48, height: 48)
-                Image(systemName: "moon.fill")
+                Image(systemName: state.isNightWake ? "moon.stars.fill" : "moon.fill")
                   .font(.system(size: 18, weight: .semibold))
                   .foregroundStyle(LiveActivityPalette.darkEspresso)
               }
             }
             .buttonStyle(.plain)
-            .accessibilityLabel("Start \(state.label)")
+            .accessibilityLabel(state.isNightWake ? "Resume Night" : "Start \(state.label)")
 
-            Text("Start")
+            Text(state.isNightWake ? "Resume" : "Start")
               .font(.caption2.weight(.semibold))
               .foregroundStyle(LiveActivityPalette.ivory.opacity(0.82))
               .lineLimit(1)
@@ -432,6 +440,34 @@ private struct SleepLockScreenView: View {
       .lineLimit(1)
       .minimumScaleFactor(0.85)
     }
+  }
+
+  @ViewBuilder
+  private func nightWakeCenter(state: SleepLiveActivityAttributes.ContentState) -> some View {
+    HStack(spacing: 4) {
+      Image(systemName: "moon.stars.fill")
+        .font(.caption2.weight(.semibold))
+      Text("Night wake")
+        .font(.caption.weight(.semibold))
+        .lineLimit(1)
+    }
+    .foregroundStyle(LiveActivityPalette.periwinkle)
+
+    Text(state.startDate, style: .timer)
+      .font(.system(size: 38, weight: .bold))
+      .tracking(-1)
+      .foregroundStyle(LiveActivityPalette.ivory)
+      .monospacedDigit()
+      .multilineTextAlignment(.center)
+      .lineLimit(1)
+      .minimumScaleFactor(0.75)
+
+    Text("Awake since \(SleepFormatting.compactTime(state.startDate))")
+      .font(.caption2.weight(.medium))
+      .foregroundStyle(LiveActivityPalette.ivory.opacity(0.72))
+      .monospacedDigit()
+      .lineLimit(1)
+      .minimumScaleFactor(0.85)
   }
 
   @ViewBuilder

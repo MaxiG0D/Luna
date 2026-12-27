@@ -27,6 +27,7 @@ struct TodayView: View {
 
   private enum HeroMood {
     case activeNight
+    case nightWake
     case activeNap
     case awakeBedtime
     case awakeNap
@@ -37,6 +38,9 @@ struct TodayView: View {
     guard let prediction else { return .empty }
     if prediction.isActiveSleep {
       return prediction.kind == .night ? .activeNight : .activeNap
+    }
+    if prediction.isNightWake {
+      return .nightWake
     }
     return prediction.kind == .night ? .awakeBedtime : .awakeNap
   }
@@ -99,7 +103,7 @@ struct TodayView: View {
     let isDark = colorScheme == .dark
     let (primaryColor, primaryOpacity, secondaryColor, secondaryOpacity): (Color, Double, Color, Double) = {
       switch heroMood {
-      case .activeNight:
+      case .activeNight, .nightWake:
         return (
           Color(red: 78 / 255, green: 108 / 255, blue: 176 / 255),
           isDark ? 0.24 : 0.11,
@@ -160,15 +164,25 @@ struct TodayView: View {
       sleepWindowHero
       if let prediction, prediction.isActiveSleep, prediction.kind == .night, let active = prediction.activeSession {
         tonightSummaryCard(activeSession: active)
+      } else if let prediction, prediction.isNightWake, let lastNight = prediction.lastCompletedSession {
+        tonightSummaryCard(
+          summary: NightWakeAnalyzer.currentNightSummary(
+            sessions: sessions,
+            lastNightSession: lastNight
+          )
+        )
       }
       if !nextUpSlots.isEmpty {
         upNextSection(slots: nextUpSlots)
       }
       if let prediction {
-        dayPaceCard(
-          prediction: prediction,
-          title: prediction.isActiveSleep && prediction.kind == .night ? "Today's day sleep" : "Day sleep"
-        )
+        let isNightContext = prediction.isNightWake || (prediction.isActiveSleep && prediction.kind == .night)
+        if !isNightContext || prediction.todayDaySleepMinutes > 0 {
+          dayPaceCard(
+            prediction: prediction,
+            title: isNightContext ? "Today's day sleep" : "Day sleep"
+          )
+        }
       }
     }
   }
@@ -185,6 +199,8 @@ struct TodayView: View {
         let (icon, status, tint): (String, String, Color) = {
           if prediction.isActiveSleep && prediction.kind == .night {
             return ("moon.stars.fill", "Night sleep", LunaColors.periwinkle)
+          } else if prediction.isNightWake {
+            return ("moon.stars.fill", "Night wake", LunaColors.periwinkle)
           } else if prediction.isActiveSleep && prediction.completedNapsToday >= prediction.targetNapCount {
             return ("moon.fill", "Bridge nap", LunaColors.moonGold)
           } else if prediction.isActiveSleep {
@@ -225,6 +241,10 @@ struct TodayView: View {
       activeHeroContent(prediction: prediction, session: active)
         .padding(isCompact ? 20 : 24)
         .background(heroCardSurface)
+    } else if let prediction, prediction.isNightWake {
+      nightWakeHeroContent(prediction: prediction)
+        .padding(isCompact ? 20 : 24)
+        .background(heroCardSurface)
     } else {
       TimelineView(.periodic(from: .now, by: 15)) { context in
         VStack(alignment: .leading, spacing: 14) {
@@ -246,9 +266,9 @@ struct TodayView: View {
 
     let gradientColors: [Color] = {
       switch (heroMood, isDark) {
-      case (.activeNight, true):
+      case (.activeNight, true), (.nightWake, true):
         return [Color(red: 22 / 255, green: 27 / 255, blue: 42 / 255), Color(red: 14 / 255, green: 16 / 255, blue: 22 / 255)]
-      case (.activeNight, false):
+      case (.activeNight, false), (.nightWake, false):
         return [Color(red: 245 / 255, green: 247 / 255, blue: 252 / 255), Color.white]
       case (.activeNap, true):
         return [Color(red: 19 / 255, green: 29 / 255, blue: 34 / 255), Color(red: 15 / 255, green: 17 / 255, blue: 20 / 255)]
@@ -267,7 +287,7 @@ struct TodayView: View {
 
     let auraColor: Color = {
       switch heroMood {
-      case .activeNight: return LunaColors.periwinkle
+      case .activeNight, .nightWake: return LunaColors.periwinkle
       case .activeNap: return LunaColors.nap
       case .awakeBedtime: return LunaColors.periwinkle
       case .awakeNap, .empty: return LunaColors.moonGold
@@ -294,7 +314,7 @@ struct TodayView: View {
         endRadius: 190
       )
 
-      if isDark && heroMood == .activeNight {
+      if isDark && (heroMood == .activeNight || heroMood == .nightWake) {
         starFieldOverlay
       }
     }
@@ -457,6 +477,123 @@ struct TodayView: View {
         }
         .monospacedDigit()
         .padding(.top, 2)
+      }
+    }
+    .frame(maxWidth: .infinity)
+  }
+
+  private func nightWakeHeroContent(prediction: SleepWindowPrediction) -> some View {
+    let accent = LunaColors.periwinkle
+    let isDark = colorScheme == .dark
+    let wakeDate = prediction.lastWakeDate ?? .now
+
+    return VStack(spacing: 14) {
+      MoonMedallion(
+        ringColor: accent,
+        size: isCompact ? 68 : 74
+      )
+      .padding(.top, 2)
+
+      HStack(spacing: 5) {
+        Image(systemName: "moon.stars.fill")
+          .font(.caption2.weight(.semibold))
+        Text("Night wake")
+          .font(.footnote.weight(.semibold))
+      }
+      .foregroundStyle(accent)
+      .padding(.horizontal, 12)
+      .padding(.vertical, 5)
+      .background(Capsule().fill(accent.opacity(isDark ? 0.14 : 0.12)))
+
+      TimelineView(.periodic(from: wakeDate.addingTimeInterval(0.05), by: 1)) { context in
+        Text(SleepFormatting.elapsedClock(interval: max(0, context.date.timeIntervalSince(wakeDate))))
+          .font(.system(size: isCompact ? 54 : 60, weight: .bold))
+          .tracking(-1.6)
+          .foregroundStyle(LunaColors.ink)
+          .monospacedDigit()
+          .lineLimit(1)
+          .minimumScaleFactor(0.75)
+      }
+
+      if let lastSession = prediction.lastCompletedSession {
+        Button {
+          editingSession = lastSession
+        } label: {
+          HStack(spacing: 5) {
+            Text("Woke \(SleepFormatting.compactTime(wakeDate))")
+            Image(systemName: "pencil")
+              .font(.caption2.weight(.semibold))
+          }
+          .font(.caption.weight(.semibold))
+          .foregroundStyle(LunaColors.inkSecondary)
+          .padding(.horizontal, 11)
+          .padding(.vertical, 6)
+          .background(Capsule().fill(LunaColors.surfaceSubtle.opacity(isDark ? 0.85 : 1)))
+          .overlay(Capsule().stroke(LunaColors.cardBorder.opacity(isDark ? 0.08 : 0.05), lineWidth: 0.75))
+        }
+        .buttonStyle(.plain)
+        .monospacedDigit()
+      } else {
+        Text("Woke \(SleepFormatting.compactTime(wakeDate))")
+          .font(.caption.weight(.semibold))
+          .foregroundStyle(LunaColors.inkSecondary)
+          .padding(.horizontal, 11)
+          .padding(.vertical, 6)
+          .background(Capsule().fill(LunaColors.surfaceSubtle.opacity(isDark ? 0.85 : 1)))
+          .overlay(Capsule().stroke(LunaColors.cardBorder.opacity(isDark ? 0.08 : 0.05), lineWidth: 0.75))
+          .monospacedDigit()
+      }
+
+      Button {
+        onStartSleep(.night)
+      } label: {
+        Label("Resume Night", systemImage: "moon.stars.fill")
+          .font(.headline)
+          .foregroundStyle(LunaColors.warmCTAInk)
+          .frame(maxWidth: .infinity)
+          .padding(.vertical, 15)
+          .background(
+            Capsule().fill(
+              LinearGradient(
+                colors: [LunaColors.moonGold, LunaColors.deepApricot],
+                startPoint: .topLeading,
+                endPoint: .bottomTrailing
+              )
+            )
+          )
+          .shadow(color: LunaColors.deepApricot.opacity(isDark ? 0.34 : 0.28), radius: 12, x: 0, y: 5)
+          .contentShape(Capsule())
+      }
+      .buttonStyle(.plain)
+      .padding(.top, 4)
+
+      if let lastSession = prediction.lastCompletedSession {
+        TimelineView(.periodic(from: wakeDate.addingTimeInterval(0.05), by: 15)) { context in
+          HStack(spacing: 8) {
+            nudgeChip("-10m") { nudgeWakeEnd(session: lastSession, deltaMinutes: -10, now: .now) }
+            nudgeChip("-5m") { nudgeWakeEnd(session: lastSession, deltaMinutes: -5, now: .now) }
+            nudgeChip("+5m", isDisabled: context.date.timeIntervalSince(wakeDate) < 60) {
+              nudgeWakeEnd(session: lastSession, deltaMinutes: 5, now: .now)
+            }
+
+            Spacer()
+
+            Button {
+              editingSession = lastSession
+            } label: {
+              Label("Edit wake", systemImage: "pencil")
+                .font(.caption.weight(.semibold))
+                .foregroundStyle(LunaColors.warm)
+                .padding(.horizontal, 11)
+                .padding(.vertical, 7)
+                .background(Capsule().fill(LunaColors.warm.opacity(isDark ? 0.14 : 0.11)))
+                .contentShape(Capsule())
+            }
+            .buttonStyle(.plain)
+          }
+          .monospacedDigit()
+          .padding(.top, 2)
+        }
       }
     }
     .frame(maxWidth: .infinity)
@@ -655,56 +792,60 @@ struct TodayView: View {
   }
 
   private func tonightSummaryCard(activeSession: SleepSessionData) -> some View {
-    let isDark = colorScheme == .dark
-    return TimelineView(.periodic(from: activeSession.startDate.addingTimeInterval(0.05), by: 30)) { ctx in
+    TimelineView(.periodic(from: activeSession.startDate.addingTimeInterval(0.05), by: 30)) { ctx in
       let summary = NightWakeAnalyzer.currentNightSummary(
         sessions: sessions,
         activeSession: activeSession,
         now: ctx.date
       )
-      VStack(alignment: .leading, spacing: 12) {
-        HStack(spacing: 6) {
-          Image(systemName: "moon.stars.fill")
-            .font(.caption.weight(.semibold))
-            .foregroundStyle(LunaColors.periwinkle)
-          Text("Tonight")
-            .font(LunaType.cardTitle)
-            .foregroundStyle(LunaColors.ink)
-          Spacer()
-          Text("Total \(SleepFormatting.duration(interval: summary.totalAsleepInterval))")
-            .font(LunaType.rowSub.weight(.medium))
-            .foregroundStyle(LunaColors.inkSecondary)
-            .monospacedDigit()
-        }
-
-        HStack(spacing: 10) {
-          tonightStatTile(
-            label: "Bedtime",
-            value: SleepFormatting.compactTime(summary.bedtimeStart),
-            tint: LunaColors.periwinkle
-          )
-          tonightStatTile(
-            label: "Wakes",
-            value: "\(summary.wakeCount)",
-            tint: summary.wakeCount > 0 ? LunaColors.wake : LunaColors.nap
-          )
-          tonightStatTile(
-            label: "Longest",
-            value: SleepFormatting.duration(interval: summary.longestStretchInterval),
-            tint: LunaColors.moonGold
-          )
-        }
-      }
-      .padding(16)
-      .background(
-        RoundedRectangle(cornerRadius: 18, style: .continuous)
-          .fill(LunaColors.surface)
-      )
-      .overlay(
-        RoundedRectangle(cornerRadius: 18, style: .continuous)
-          .stroke(LunaColors.cardBorder.opacity(isDark ? 0.07 : 0.05), lineWidth: 1)
-      )
+      tonightSummaryCard(summary: summary)
     }
+  }
+
+  private func tonightSummaryCard(summary: ActiveNightSummary) -> some View {
+    let isDark = colorScheme == .dark
+    return VStack(alignment: .leading, spacing: 12) {
+      HStack(spacing: 6) {
+        Image(systemName: "moon.stars.fill")
+          .font(.caption.weight(.semibold))
+          .foregroundStyle(LunaColors.periwinkle)
+        Text("Tonight")
+          .font(LunaType.cardTitle)
+          .foregroundStyle(LunaColors.ink)
+        Spacer()
+        Text("Total \(SleepFormatting.duration(interval: summary.totalAsleepInterval))")
+          .font(LunaType.rowSub.weight(.medium))
+          .foregroundStyle(LunaColors.inkSecondary)
+          .monospacedDigit()
+      }
+
+      HStack(spacing: 10) {
+        tonightStatTile(
+          label: "Bedtime",
+          value: SleepFormatting.compactTime(summary.bedtimeStart),
+          tint: LunaColors.periwinkle
+        )
+        tonightStatTile(
+          label: "Wakes",
+          value: "\(summary.wakeCount)",
+          tint: summary.wakeCount > 0 ? LunaColors.wake : LunaColors.nap
+        )
+        tonightStatTile(
+          label: "Longest",
+          value: SleepFormatting.duration(interval: summary.longestStretchInterval),
+          tint: LunaColors.moonGold
+        )
+      }
+    }
+    .padding(16)
+    .background(
+      RoundedRectangle(cornerRadius: 18, style: .continuous)
+        .fill(LunaColors.surface)
+    )
+    .overlay(
+      RoundedRectangle(cornerRadius: 18, style: .continuous)
+        .stroke(LunaColors.cardBorder.opacity(isDark ? 0.07 : 0.05), lineWidth: 1)
+    )
   }
 
   private func tonightStatTile(label: String, value: String, tint: Color) -> some View {
@@ -881,6 +1022,15 @@ struct TodayView: View {
     var updated = session
     let proposed = session.startDate.addingTimeInterval(TimeInterval(deltaMinutes * 60))
     updated.startDate = min(now, proposed)
+    onSaveSession(updated)
+  }
+
+  private func nudgeWakeEnd(session: SleepSessionData, deltaMinutes: Int, now: Date) {
+    var updated = session
+    let currentEnd = session.endDate ?? now
+    let proposed = currentEnd.addingTimeInterval(TimeInterval(deltaMinutes * 60))
+    let minEnd = session.startDate.addingTimeInterval(60)
+    updated.endDate = min(now, max(minEnd, proposed))
     onSaveSession(updated)
   }
 }

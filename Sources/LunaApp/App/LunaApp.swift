@@ -131,6 +131,19 @@ private struct MacMenuBarView: View {
             WidgetCenter.shared.reloadAllTimelines()
             menuBar.refresh()
           }
+        } else if prediction.isNightWake, let wakeDate = prediction.lastWakeDate {
+          Text("Night wake")
+            .font(.headline)
+          TimelineView(.periodic(from: wakeDate.addingTimeInterval(0.05), by: 1)) { ctx in
+            Text("\(SleepFormatting.elapsedClock(interval: max(0, ctx.date.timeIntervalSince(wakeDate)))) · Awake since \(SleepFormatting.compactTime(wakeDate))")
+              .foregroundStyle(.secondary)
+              .monospacedDigit()
+          }
+          Button("Resume Night") {
+            _ = try? SleepRepository.startSleep(babyID: baby.id, kind: .night, in: syncController.database)
+            WidgetCenter.shared.reloadAllTimelines()
+            menuBar.refresh()
+          }
         } else {
           Text("\(prediction.label) · \(SleepFormatting.shortTime(prediction.windowCenter))")
             .font(.headline)

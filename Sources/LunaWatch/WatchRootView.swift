@@ -50,6 +50,33 @@ struct WatchRootView: View {
                     .background(Capsule().fill(warm))
                 }
                 .buttonStyle(.plain)
+              } else if prediction.isNightWake, let wakeDate = prediction.lastWakeDate {
+                VStack(spacing: 2) {
+                  Text("Night wake")
+                    .font(.caption2.weight(.semibold))
+                    .foregroundStyle(.secondary)
+                  Text(wakeDate, style: .timer)
+                    .font(.system(.title2, design: .default).bold())
+                    .monospacedDigit()
+                  Text("Awake since \(SleepFormatting.compactTime(wakeDate))")
+                    .font(.caption2)
+                    .foregroundStyle(.secondary)
+                    .monospacedDigit()
+                }
+                .padding(.top, 4)
+
+                Button {
+                  _ = try? SleepRepository.startSleep(babyID: baby.id, kind: .night, in: syncController.database)
+                  WidgetCenter.shared.reloadAllTimelines()
+                } label: {
+                  Text("Resume Night")
+                    .font(.headline)
+                    .foregroundStyle(darkInk)
+                    .frame(maxWidth: .infinity)
+                    .padding(.vertical, 10)
+                    .background(Capsule().fill(warm))
+                }
+                .buttonStyle(.plain)
               } else {
                 VStack(spacing: 2) {
                   Text("Next · \(prediction.label)")

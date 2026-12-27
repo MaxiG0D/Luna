@@ -173,4 +173,38 @@ struct NightWakeAnalyzerTests {
     #expect(Int(summary.totalAsleepInterval) == (180 + 90 + 30) * 60)
     #expect(Int(summary.longestStretchInterval) == 180 * 60)
   }
+
+  @Test("currentNightSummary(lastNightSession:) counts current awake gap as a wake")
+  func currentNightSummaryDuringAwakeWake() {
+    let babyID = UUID()
+    let s1 = SleepSessionData(
+      babyID: babyID,
+      startDate: date(2026, 12, 26, 19, 30),
+      endDate: date(2026, 12, 26, 22, 30),
+      kind: .night
+    )
+    let s2 = SleepSessionData(
+      babyID: babyID,
+      startDate: date(2026, 12, 26, 22, 50),
+      endDate: date(2026, 12, 27, 0, 20),
+      kind: .night
+    )
+    let afterFirst = NightWakeAnalyzer.currentNightSummary(
+      sessions: [s1],
+      lastNightSession: s1
+    )
+    #expect(afterFirst.bedtimeStart == s1.startDate)
+    #expect(afterFirst.wakeCount == 1)
+    #expect(Int(afterFirst.totalAsleepInterval) == 180 * 60)
+    #expect(Int(afterFirst.longestStretchInterval) == 180 * 60)
+
+    let afterSecond = NightWakeAnalyzer.currentNightSummary(
+      sessions: [s1, s2],
+      lastNightSession: s2
+    )
+    #expect(afterSecond.bedtimeStart == s1.startDate)
+    #expect(afterSecond.wakeCount == 2)
+    #expect(Int(afterSecond.totalAsleepInterval) == (180 + 90) * 60)
+    #expect(Int(afterSecond.longestStretchInterval) == 180 * 60)
+  }
 }

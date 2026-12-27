@@ -41,6 +41,10 @@ public enum SleepWindowNotificationScheduler {
       return
     }
 
+    if prediction.isNightWake {
+      return
+    }
+
     let lead = profile.reminderLeadMinutes
     guard lead > 0 else { return }
 

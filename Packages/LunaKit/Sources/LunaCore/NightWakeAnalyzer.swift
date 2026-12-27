@@ -286,13 +286,49 @@ public enum NightWakeAnalyzer {
     activeSession: SleepSessionData,
     now: Date = .now
   ) -> ActiveNightSummary {
+    let cluster = nightCluster(endingAt: activeSession, sessions: sessions)
+    let bedtimeStart = cluster.first?.startDate ?? activeSession.startDate
+    let durations = cluster.map { $0.duration(asOf: now) }
+    let total = durations.reduce(0, +)
+    let longest = durations.max() ?? 0
+    return ActiveNightSummary(
+      bedtimeStart: bedtimeStart,
+      totalAsleepInterval: total,
+      longestStretchInterval: longest,
+      wakeCount: max(0, cluster.count - 1)
+    )
+  }
+
+  /// Summarizes the ongoing night while the baby is awake after `lastNightSession`.
+  /// Consecutive `.night` segments separated by <= 3 hours belong to the same night.
+  public static func currentNightSummary(
+    sessions: [SleepSessionData],
+    lastNightSession: SleepSessionData
+  ) -> ActiveNightSummary {
+    let cluster = nightCluster(endingAt: lastNightSession, sessions: sessions)
+    let bedtimeStart = cluster.first?.startDate ?? lastNightSession.startDate
+    let durations = cluster.map { $0.duration(asOf: $0.endDate ?? lastNightSession.endDate ?? .now) }
+    let total = durations.reduce(0, +)
+    let longest = durations.max() ?? 0
+    return ActiveNightSummary(
+      bedtimeStart: bedtimeStart,
+      totalAsleepInterval: total,
+      longestStretchInterval: longest,
+      wakeCount: cluster.count
+    )
+  }
+
+  private static func nightCluster(
+    endingAt target: SleepSessionData,
+    sessions: [SleepSessionData]
+  ) -> [SleepSessionData] {
     let maxClusterGapSeconds: TimeInterval = 3 * 3600
     var priorNights = sessions
-      .filter { $0.kind == .night && $0.id != activeSession.id && $0.startDate <= activeSession.startDate }
+      .filter { $0.kind == .night && $0.id != target.id && $0.startDate <= target.startDate }
       .sorted { $0.startDate < $1.startDate }
-    priorNights.append(activeSession)
+    priorNights.append(target)
 
-    var cluster: [SleepSessionData] = [activeSession]
+    var cluster: [SleepSessionData] = [target]
     for index in stride(from: priorNights.count - 2, through: 0, by: -1) {
       let candidate = priorNights[index]
       let next = cluster[0]
@@ -304,17 +340,7 @@ public enum NightWakeAnalyzer {
         break
       }
     }
-
-    let bedtimeStart = cluster.first?.startDate ?? activeSession.startDate
-    let durations = cluster.map { $0.duration(asOf: now) }
-    let total = durations.reduce(0, +)
-    let longest = durations.max() ?? 0
-    return ActiveNightSummary(
-      bedtimeStart: bedtimeStart,
-      totalAsleepInterval: total,
-      longestStretchInterval: longest,
-      wakeCount: max(0, cluster.count - 1)
-    )
+    return cluster
   }
 
   private static func buildBalance(for nights: [NightSummary]) -> DaytimeBalanceComparison? {
