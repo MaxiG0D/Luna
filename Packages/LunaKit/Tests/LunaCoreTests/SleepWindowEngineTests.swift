@@ -311,47 +311,47 @@ struct SleepWindowEngineTests {
     #expect(pred?.awakeMinutes == 15)
   }
 
-  @Test("Pre-dawn wake at 5:15 stays night wake until 6:00 morning cutoff")
-  func preDawnWakeTransitionsAtSix() {
+  @Test("Early wake at 6:45 stays night wake until 7:30 morning cutoff")
+  func earlyWakeTransitionsAtSevenThirty() {
     let profile = fiveMonthProfile()
     let stretch = SleepSessionData(
       babyID: profile.id,
       startDate: date(2026, 12, 26, 21, 0),
-      endDate: date(2026, 12, 27, 5, 15),
+      endDate: date(2026, 12, 27, 6, 45),
       kind: .night
     )
-    let preDawn = SleepWindowEngine.predict(
+    let beforeCutoff = SleepWindowEngine.predict(
       for: profile,
       sessions: [stretch],
-      now: date(2026, 12, 27, 5, 25),
+      now: date(2026, 12, 27, 7, 15),
       calendar: cal
     )
-    #expect(preDawn?.isNightWake == true)
-    #expect(preDawn?.upcomingSlots.isEmpty == true)
+    #expect(beforeCutoff?.isNightWake == true)
+    #expect(beforeCutoff?.upcomingSlots.isEmpty == true)
 
-    let afterSix = SleepWindowEngine.predict(
+    let afterCutoff = SleepWindowEngine.predict(
       for: profile,
       sessions: [stretch],
-      now: date(2026, 12, 27, 6, 5),
+      now: date(2026, 12, 27, 7, 35),
       calendar: cal
     )
-    #expect(afterSix?.isNightWake == false)
-    #expect(afterSix?.label == "Nap 1")
+    #expect(afterCutoff?.isNightWake == false)
+    #expect(afterCutoff?.label == "Nap 1")
   }
 
-  @Test("Morning wake at 6:30 predicts Nap 1 immediately")
+  @Test("Morning wake at 7:35 predicts Nap 1 immediately")
   func morningWakePredictsNap1() {
     let profile = fiveMonthProfile()
     let stretch = SleepSessionData(
       babyID: profile.id,
       startDate: date(2026, 12, 26, 20, 0),
-      endDate: date(2026, 12, 27, 6, 30),
+      endDate: date(2026, 12, 27, 7, 35),
       kind: .night
     )
     let pred = SleepWindowEngine.predict(
       for: profile,
       sessions: [stretch],
-      now: date(2026, 12, 27, 6, 45),
+      now: date(2026, 12, 27, 7, 50),
       calendar: cal
     )
     #expect(pred?.isNightWake == false)

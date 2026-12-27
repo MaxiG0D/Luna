@@ -135,7 +135,7 @@ public enum SleepWindowEngine {
   public static let minimumCountedNapMinutes = 20
   public static let earliestBedtimeBufferMinutes = 75
   public static let defaultDayWakeStartHour = 5
-  public static let nightWakeMorningCutoffHour = 6
+  public static let nightWakeMorningCutoffMinutes = 7 * 60 + 30
   public static let maxNightWakeGapMinutes = 180
 
   private static func shortNapTrimMinutes(forNapDurationMinutes minutes: Int) -> Int {
@@ -392,8 +392,9 @@ public enum SleepWindowEngine {
     let awakeMinutes = max(0, Int(now.timeIntervalSince(lastWake) / 60))
 
     let isOvernightTime: (Date) -> Bool = { date in
-      let hour = calendar.component(.hour, from: date)
-      if hour >= 18 || hour < nightWakeMorningCutoffHour {
+      let comps = calendar.dateComponents([.hour, .minute], from: date)
+      let minutesFromMidnight = (comps.hour ?? 0) * 60 + (comps.minute ?? 0)
+      if minutesFromMidnight >= 18 * 60 || minutesFromMidnight < nightWakeMorningCutoffMinutes {
         return true
       }
       let dStart = calendar.startOfDay(for: date)
