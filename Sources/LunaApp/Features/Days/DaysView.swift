@@ -7,6 +7,7 @@ struct DaysView: View {
   let prediction: SleepWindowPrediction?
   let onSaveSession: (SleepSessionData) -> Void
   let onDeleteSession: (UUID) -> Void
+  var previewNow: Date? = nil
 
   @State private var rangeDays: Int = 7
   @State private var selectedDate: Date = Calendar.current.startOfDay(for: .now)
@@ -16,14 +17,16 @@ struct DaysView: View {
   private let calendar = Calendar.current
 
   var body: some View {
+    let referenceNow = previewNow ?? .now
     let days = DayTimelineBuilder.buildDays(
       sessions: sessions,
       days: rangeDays,
-      endingAt: .now,
+      endingAt: referenceNow,
       prediction: prediction,
       calendar: calendar
     )
-    let selectedDay = days.first(where: { calendar.isDate($0.date, inSameDayAs: selectedDate) }) ?? days.last
+    let targetDay = previewNow.map { calendar.startOfDay(for: $0) } ?? selectedDate
+    let selectedDay = days.first(where: { calendar.isDate($0.date, inSameDayAs: targetDay) }) ?? days.last
 
     ScrollView {
       VStack(alignment: .leading, spacing: 18) {
@@ -39,7 +42,8 @@ struct DaysView: View {
           showDayTotals: true,
           selectedDate: selectedDay?.date,
           onSelectDay: { selectedDate = $0 },
-          height: 310
+          height: 310,
+          previewNow: previewNow
         )
         .lunaCard(padding: 16)
 

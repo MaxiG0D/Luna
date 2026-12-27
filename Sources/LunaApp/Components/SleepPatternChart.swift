@@ -7,6 +7,7 @@ struct SleepPatternChart: View {
   var selectedDate: Date?
   var onSelectDay: ((Date) -> Void)?
   var height: CGFloat = 290
+  var previewNow: Date? = nil
 
   private let calendar = Calendar.current
   private let axisWidth: CGFloat = {
@@ -20,7 +21,7 @@ struct SleepPatternChart: View {
 
   var body: some View {
     let nowHour: Double = {
-      let comps = calendar.dateComponents([.hour, .minute], from: .now)
+      let comps = calendar.dateComponents([.hour, .minute], from: previewNow ?? .now)
       return Double(comps.hour ?? 0) + Double(comps.minute ?? 0) / 60.0
     }()
     let use24h = SleepFormatting.uses24HourClock()

@@ -14,11 +14,7 @@
 </p>
 
 <p align="center">
-  <img alt="Luna Today view on macOS showing next DreamWindow countdown, upcoming schedule, and daytime sleep pace" src="docs/images/hero-light.png">
-</p>
-
-<p align="center">
-  <img alt="Luna on iPhone: Today DreamWindow, Days schedule grid, and Night Waking in 3 a.m. dark mode" src="docs/images/iphone.png">
+  <img alt="Luna on macOS (Calm Linen Light, daytime DreamWindow) and iPhone (3 a.m. OLED Dark, active night sleep with Tonight summary)" src="docs/images/hero.png">
 </p>
 
 ## What it does
@@ -29,7 +25,7 @@
 - **Private iCloud sync & sharing:** Syncs across your own devices through your private CloudKit database and shares directly with your partner via `CKShare` — no third-party servers or subscriptions.
 - **Huckleberry CSV import & export:** Bring in existing sleep history in seconds and export your data back out anytime.
 - **Built for the whole Apple ecosystem:** iPhone (including iPhone Duo split layout), iPad, macOS with a live Menu Bar sleep timer and [Sparkle](https://sparkle-project.org) auto-updates, Apple Watch + complications, Home & Lock Screen widgets, interactive App Intents, and Dynamic Island / Lock Screen Live Activities.
-- **Calm Linen Light & 3 a.m. OLED Dark:** Designed for half-asleep middle-of-the-night logging with true black dark mode and warm terracotta accents.
+- **Calm Linen Light & 3 a.m. OLED Dark:** Designed for half-asleep middle-of-the-night logging with true black dark mode, warm terracotta accents, and a dedicated **Night wake / Resume Night** mode for overnight wakes.
 
 ## Schedule & 3 a.m. Dark Mode
 

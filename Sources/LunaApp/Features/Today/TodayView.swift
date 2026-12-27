@@ -11,6 +11,7 @@ struct TodayView: View {
   let onDeleteSession: (UUID) -> Void
   let onQuickNudge: (Int) -> Void
   var forceCompactLayout: Bool = false
+  var previewNow: Date? = nil
 
   @Environment(\.horizontalSizeClass) private var horizontalSizeClass
   @Environment(\.colorScheme) private var colorScheme
@@ -189,7 +190,7 @@ struct TodayView: View {
 
   private var subtitleHeader: some View {
     HStack(alignment: .center, spacing: 10) {
-      Text(baby.name.isEmpty ? baby.formattedAge(asOf: .now) : "\(baby.name) · \(baby.formattedAge(asOf: .now))")
+      Text(baby.name.isEmpty ? baby.formattedAge(asOf: previewNow ?? .now) : "\(baby.name) · \(baby.formattedAge(asOf: previewNow ?? .now))")
         .font(.subheadline.weight(.medium))
         .foregroundStyle(LunaColors.inkSecondary)
 
@@ -249,7 +250,7 @@ struct TodayView: View {
       TimelineView(.periodic(from: .now, by: 15)) { context in
         VStack(alignment: .leading, spacing: 14) {
           if let prediction {
-            awakeHeroContent(prediction: prediction, now: context.date)
+            awakeHeroContent(prediction: prediction, now: previewNow ?? context.date)
           } else {
             emptyHeroContent
           }
@@ -367,7 +368,7 @@ struct TodayView: View {
       .background(Capsule().fill(accent.opacity(isDark ? 0.14 : 0.12)))
 
       TimelineView(.periodic(from: session.startDate.addingTimeInterval(0.05), by: 1)) { context in
-        Text(SleepFormatting.elapsedClock(interval: session.duration(asOf: context.date)))
+        Text(SleepFormatting.elapsedClock(interval: session.duration(asOf: previewNow ?? context.date)))
           .font(.system(size: isCompact ? 54 : 60, weight: .bold))
           .tracking(-1.6)
           .foregroundStyle(LunaColors.ink)
@@ -397,7 +398,7 @@ struct TodayView: View {
 
         if let wakeBy = prediction.recommendedWakeBy {
           TimelineView(.periodic(from: session.startDate.addingTimeInterval(0.05), by: 15)) { context in
-            let remaining = Int(round(wakeBy.timeIntervalSince(context.date) / 60))
+            let remaining = Int(round(wakeBy.timeIntervalSince(previewNow ?? context.date) / 60))
             let wakeText: String = {
               if remaining > 0 {
                 return "Wake by \(SleepFormatting.compactTime(wakeBy)) · \(SleepFormatting.duration(minutes: remaining))"
@@ -456,7 +457,7 @@ struct TodayView: View {
         HStack(spacing: 8) {
           nudgeChip("-10m") { nudgeActiveStart(session: session, deltaMinutes: -10, now: .now) }
           nudgeChip("-5m") { nudgeActiveStart(session: session, deltaMinutes: -5, now: .now) }
-          nudgeChip("+5m", isDisabled: context.date.timeIntervalSince(session.startDate) < 60) {
+          nudgeChip("+5m", isDisabled: (previewNow ?? context.date).timeIntervalSince(session.startDate) < 60) {
             nudgeActiveStart(session: session, deltaMinutes: 5, now: .now)
           }
 
@@ -506,7 +507,7 @@ struct TodayView: View {
       .background(Capsule().fill(accent.opacity(isDark ? 0.14 : 0.12)))
 
       TimelineView(.periodic(from: wakeDate.addingTimeInterval(0.05), by: 1)) { context in
-        Text(SleepFormatting.elapsedClock(interval: max(0, context.date.timeIntervalSince(wakeDate))))
+        Text(SleepFormatting.elapsedClock(interval: max(0, (previewNow ?? context.date).timeIntervalSince(wakeDate))))
           .font(.system(size: isCompact ? 54 : 60, weight: .bold))
           .tracking(-1.6)
           .foregroundStyle(LunaColors.ink)
@@ -572,7 +573,7 @@ struct TodayView: View {
           HStack(spacing: 8) {
             nudgeChip("-10m") { nudgeWakeEnd(session: lastSession, deltaMinutes: -10, now: .now) }
             nudgeChip("-5m") { nudgeWakeEnd(session: lastSession, deltaMinutes: -5, now: .now) }
-            nudgeChip("+5m", isDisabled: context.date.timeIntervalSince(wakeDate) < 60) {
+            nudgeChip("+5m", isDisabled: (previewNow ?? context.date).timeIntervalSince(wakeDate) < 60) {
               nudgeWakeEnd(session: lastSession, deltaMinutes: 5, now: .now)
             }
 
@@ -796,7 +797,7 @@ struct TodayView: View {
       let summary = NightWakeAnalyzer.currentNightSummary(
         sessions: sessions,
         activeSession: activeSession,
-        now: ctx.date
+        now: previewNow ?? ctx.date
       )
       tonightSummaryCard(summary: summary)
     }
