@@ -25,6 +25,7 @@ struct SleepLiveActivity: Widget {
         .activitySystemActionForegroundColor(LiveActivityPalette.ivory)
     } dynamicIsland: { context in
       let state = context.state
+      let isReached = state.isTargetReached || context.isStale
       let accent = state.isNight && !state.isSleeping
         ? LiveActivityPalette.periwinkle
         : LiveActivityPalette.moonGold
@@ -65,7 +66,7 @@ struct SleepLiveActivity: Widget {
                 .monospacedDigit()
                 .lineLimit(1)
                 .minimumScaleFactor(0.8)
-              if !context.isStale && state.startDate < target {
+              if !isReached && state.startDate < target {
                 HStack(spacing: 3) {
                   Text("in")
                   Text(timerInterval: state.startDate...target, countsDown: true)
@@ -86,7 +87,7 @@ struct SleepLiveActivity: Widget {
           HStack {
             Text(state.isSleeping ? sleepingSubtitleText(for: state) : awakeSubtitleText(for: state))
               .font(.caption2)
-              .foregroundStyle(state.isSleeping && context.isStale ? LiveActivityPalette.moonGold : .secondary)
+              .foregroundStyle(state.isSleeping && isReached ? LiveActivityPalette.moonGold : .secondary)
               .monospacedDigit()
               .lineLimit(1)
               .minimumScaleFactor(0.8)
@@ -145,14 +146,15 @@ struct SleepLiveActivity: Widget {
             .font(.caption2.weight(.semibold))
             .monospacedDigit()
             .multilineTextAlignment(.trailing)
-            .frame(maxWidth: 48)
+            .frame(maxWidth: 52)
         } else if let target = state.targetDate {
           Text(SleepFormatting.compactTime(target))
             .font(.caption2.weight(.semibold))
-            .foregroundStyle(context.isStale ? LiveActivityPalette.moonGold : LiveActivityPalette.ivory)
+            .foregroundStyle(isReached ? LiveActivityPalette.moonGold : LiveActivityPalette.ivory)
             .monospacedDigit()
+            .lineLimit(1)
+            .minimumScaleFactor(0.7)
             .multilineTextAlignment(.trailing)
-            .frame(maxWidth: 48)
         }
       } minimal: {
         if state.isSleeping {
@@ -208,6 +210,7 @@ private struct SleepLockScreenView: View {
 
   private var compactBanner: some View {
     let state = context.state
+    let isReached = state.isTargetReached || context.isStale
     let accent = state.isNight && !state.isSleeping
       ? LiveActivityPalette.periwinkle
       : LiveActivityPalette.moonGold
@@ -249,7 +252,7 @@ private struct SleepLockScreenView: View {
             .monospacedDigit()
             .lineLimit(1)
             .minimumScaleFactor(0.75)
-          if !context.isStale && state.startDate < target {
+          if !isReached && state.startDate < target {
             Text(timerInterval: state.startDate...target, countsDown: true)
               .font(.caption2.weight(.medium))
               .foregroundStyle(LiveActivityPalette.moonGold)
@@ -378,6 +381,7 @@ private struct SleepLockScreenView: View {
 
   @ViewBuilder
   private func sleepingCenter(state: SleepLiveActivityAttributes.ContentState) -> some View {
+    let isReached = state.isTargetReached || context.isStale
     HStack(spacing: 4) {
       Image(systemName: state.isNight ? "moon.stars.fill" : "moon.fill")
         .font(.caption2.weight(.semibold))
@@ -398,14 +402,14 @@ private struct SleepLockScreenView: View {
     if let wakeBy = state.recommendedWakeBy, let bed = state.estimatedBedtime, !state.isNight {
       Text("Cap \(SleepFormatting.compactTime(wakeBy)) · Bed ~\(SleepFormatting.compactTime(bed))")
         .font(.caption2.weight(.medium))
-        .foregroundStyle(context.isStale ? LiveActivityPalette.moonGold : LiveActivityPalette.ivory.opacity(0.76))
+        .foregroundStyle(isReached ? LiveActivityPalette.moonGold : LiveActivityPalette.ivory.opacity(0.76))
         .monospacedDigit()
         .lineLimit(1)
         .minimumScaleFactor(0.8)
     } else if let wakeBy = state.recommendedWakeBy {
       Text("Since \(SleepFormatting.compactTime(state.startDate)) · Cap \(SleepFormatting.compactTime(wakeBy))")
         .font(.caption2.weight(.medium))
-        .foregroundStyle(context.isStale ? LiveActivityPalette.moonGold : LiveActivityPalette.ivory.opacity(0.72))
+        .foregroundStyle(isReached ? LiveActivityPalette.moonGold : LiveActivityPalette.ivory.opacity(0.72))
         .monospacedDigit()
         .lineLimit(1)
         .minimumScaleFactor(0.85)
@@ -436,6 +440,7 @@ private struct SleepLockScreenView: View {
     target: Date,
     accent: Color
   ) -> some View {
+    let isReached = state.isTargetReached || context.isStale
     let suffix: String? = {
       if !state.isNight, let bed = state.estimatedBedtime {
         return "Bed ~\(SleepFormatting.compactTime(bed))"
@@ -456,14 +461,14 @@ private struct SleepLockScreenView: View {
     .foregroundStyle(accent)
 
     Text(SleepFormatting.shortTime(target))
-      .font(.system(size: 34, weight: .bold))
+      .font(.system(size: 36, weight: .bold))
       .tracking(-0.8)
       .foregroundStyle(LiveActivityPalette.ivory)
       .monospacedDigit()
       .lineLimit(1)
       .minimumScaleFactor(0.75)
 
-    if !context.isStale && state.startDate < target {
+    if !isReached && state.startDate < target {
       HStack(spacing: 4) {
         Text("in")
           .foregroundStyle(LiveActivityPalette.moonGold)
@@ -495,24 +500,6 @@ private struct SleepLockScreenView: View {
       .font(.caption2.weight(.medium))
       .monospacedDigit()
     }
-
-    Group {
-      if !context.isStale && state.startDate < target {
-        ProgressView(timerInterval: state.startDate...target, countsDown: false) {
-          EmptyView()
-        } currentValueLabel: {
-          EmptyView()
-        }
-        .progressViewStyle(.linear)
-        .tint(accent)
-      } else {
-        Capsule()
-          .fill(LiveActivityPalette.moonGold)
-          .frame(height: 4)
-      }
-    }
-    .padding(.horizontal, 8)
-    .padding(.top, 2)
   }
 }
 #endif

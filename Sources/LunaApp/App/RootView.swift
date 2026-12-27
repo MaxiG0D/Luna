@@ -4,6 +4,9 @@ import OSLog
 import SQLiteData
 import SwiftUI
 import WidgetKit
+#if os(iOS)
+import UIKit
+#endif
 
 enum LunaTab: String, Hashable, CaseIterable {
   case today
@@ -94,11 +97,16 @@ struct RootView: View {
     .task {
       reconcileSideEffects()
     }
-    .onChange(of: scenePhase) { _, phase in
+    .onChange(of: scenePhase, initial: true) { _, phase in
       if phase == .active {
         reconcileSideEffects()
       }
     }
+    #if os(iOS)
+    .onReceive(NotificationCenter.default.publisher(for: UIApplication.didBecomeActiveNotification)) { _ in
+      reconcileSideEffects()
+    }
+    #endif
     #if os(iOS) && canImport(ActivityKit)
     .onChange(of: showAwakeLiveActivity) { _, _ in
       reconcileSideEffects()
@@ -201,6 +209,14 @@ struct RootView: View {
               let res = try importCSV(from: url, babyID: baby.id)
               notifyStateChanged()
               return res
+            },
+            onRestartLiveActivity: {
+              #if os(iOS) && canImport(ActivityKit)
+              let currentPrediction = SleepWindowEngine.predict(for: baby, sessions: sessions, now: .now)
+              return await LiveActivityManager.forceRestart(baby: baby, prediction: currentPrediction)
+              #else
+              return "Unavailable"
+              #endif
             }
           )
         }

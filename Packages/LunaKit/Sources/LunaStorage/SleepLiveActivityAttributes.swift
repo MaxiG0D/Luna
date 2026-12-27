@@ -18,6 +18,7 @@ public struct SleepLiveActivityAttributes: ActivityAttributes, Sendable {
     public var recommendedWakeBy: Date?
     public var estimatedBedtime: Date?
     public var isNight: Bool
+    public var isTargetReached: Bool
 
     public init(
       isSleeping: Bool = true,
@@ -29,7 +30,8 @@ public struct SleepLiveActivityAttributes: ActivityAttributes, Sendable {
       label: String,
       recommendedWakeBy: Date? = nil,
       estimatedBedtime: Date? = nil,
-      isNight: Bool = false
+      isNight: Bool = false,
+      isTargetReached: Bool = false
     ) {
       self.isSleeping = isSleeping
       self.sessionID = sessionID
@@ -41,6 +43,7 @@ public struct SleepLiveActivityAttributes: ActivityAttributes, Sendable {
       self.recommendedWakeBy = recommendedWakeBy
       self.estimatedBedtime = estimatedBedtime
       self.isNight = isNight
+      self.isTargetReached = isTargetReached
     }
   }
 
@@ -56,9 +59,12 @@ public struct SleepLiveActivityAttributes: ActivityAttributes, Sendable {
 
   public static func makeContent(
     for prediction: SleepWindowPrediction,
+    now: Date = .now,
     showAwake: Bool = showAwakeLiveActivity
   ) -> ActivityContent<ContentState>? {
     if prediction.isActiveSleep, let active = prediction.activeSession {
+      let isCapReached = prediction.recommendedWakeBy.map { $0 <= now } ?? false
+      let futureStaleDate = prediction.recommendedWakeBy.flatMap { $0 > now ? $0 : nil }
       let state = ContentState(
         isSleeping: true,
         sessionID: active.id,
@@ -69,9 +75,10 @@ public struct SleepLiveActivityAttributes: ActivityAttributes, Sendable {
         label: prediction.label,
         recommendedWakeBy: prediction.recommendedWakeBy,
         estimatedBedtime: active.kind == .nap ? prediction.estimatedBedtime : nil,
-        isNight: active.kind == .night
+        isNight: active.kind == .night,
+        isTargetReached: isCapReached
       )
-      return ActivityContent(state: state, staleDate: prediction.recommendedWakeBy)
+      return ActivityContent(state: state, staleDate: futureStaleDate)
     }
 
     guard showAwake else { return nil }
@@ -80,6 +87,8 @@ public struct SleepLiveActivityAttributes: ActivityAttributes, Sendable {
       prediction.lastWakeDate ?? fallbackAnchor,
       prediction.windowCenter.addingTimeInterval(-60)
     )
+    let isReached = prediction.windowCenter <= now
+    let futureStaleDate = prediction.windowCenter > now ? prediction.windowCenter : nil
     let state = ContentState(
       isSleeping: false,
       sessionID: nil,
@@ -90,9 +99,10 @@ public struct SleepLiveActivityAttributes: ActivityAttributes, Sendable {
       label: prediction.label,
       recommendedWakeBy: prediction.recommendedWakeBy,
       estimatedBedtime: prediction.kind == .nap ? prediction.estimatedBedtime : nil,
-      isNight: prediction.kind == .night
+      isNight: prediction.kind == .night,
+      isTargetReached: isReached
     )
-    return ActivityContent(state: state, staleDate: prediction.windowCenter)
+    return ActivityContent(state: state, staleDate: futureStaleDate)
   }
 
   public var babyID: UUID
@@ -107,10 +117,33 @@ public struct SleepLiveActivityAttributes: ActivityAttributes, Sendable {
 public actor LunaLiveActivityController {
   public static let shared = LunaLiveActivityController()
   private let logger = Logger(subsystem: "com.maxgariepy.luna", category: "LiveActivity")
+  private var lastStatus: String = "Not started yet"
+
+  public func currentStatus() -> String {
+    guard ActivityAuthorizationInfo().areActivitiesEnabled else {
+      return "Disabled in iOS Settings"
+    }
+    let liveActivities = Activity<SleepLiveActivityAttributes>.activities.filter {
+      $0.activityState == .active || $0.activityState == .stale
+    }
+    if let existing = liveActivities.first {
+      let state = existing.content.state
+      let mode = state.isSleeping ? "Sleeping" : "Next"
+      return "Active · \(mode): \(state.label)"
+    }
+    return lastStatus
+  }
+
+  public func forceRestart(baby: BabyProfileData?, prediction: SleepWindowPrediction?) async -> String {
+    await endAll()
+    await reconcile(baby: baby, prediction: prediction)
+    return currentStatus()
+  }
 
   public func reconcile(baby: BabyProfileData?, prediction: SleepWindowPrediction?) async {
     guard ActivityAuthorizationInfo().areActivitiesEnabled else {
-      logger.debug("Live Activities disabled in system settings")
+      lastStatus = "Disabled in iOS Settings"
+      logger.notice("Live Activities disabled in system settings")
       return
     }
 
@@ -118,6 +151,7 @@ public actor LunaLiveActivityController {
           let prediction,
           let content = SleepLiveActivityAttributes.makeContent(for: prediction) else {
       await endAll()
+      lastStatus = prediction == nil ? "Waiting for first sleep entry" : "Hidden (next-sleep off)"
       return
     }
 
@@ -125,6 +159,7 @@ public actor LunaLiveActivityController {
     let liveActivities = Activity<SleepLiveActivityAttributes>.activities.filter {
       $0.activityState == .active || $0.activityState == .stale
     }
+    let mode = content.state.isSleeping ? "Sleeping" : "Next"
 
     if let existing = liveActivities.first(where: {
       $0.attributes.babyID == baby.id && $0.attributes.babyName == expectedName
@@ -134,6 +169,8 @@ public actor LunaLiveActivityController {
       for other in liveActivities where other.id != existingID {
         await other.end(nil, dismissalPolicy: .immediate)
       }
+      lastStatus = "Active · \(mode): \(content.state.label)"
+      logger.notice("Updated Live Activity (\(mode): \(content.state.label))")
       return
     }
 
@@ -147,8 +184,19 @@ public actor LunaLiveActivityController {
     )
     do {
       _ = try Activity.request(attributes: attributes, content: content, pushType: nil)
+      lastStatus = "Active · \(mode): \(content.state.label)"
+      logger.notice("Requested Live Activity (\(mode): \(content.state.label))")
     } catch {
-      logger.error("Failed to request Live Activity: \(error.localizedDescription)")
+      logger.error("Initial Live Activity request failed: \(error.localizedDescription)")
+      try? await Task.sleep(for: .milliseconds(700))
+      do {
+        _ = try Activity.request(attributes: attributes, content: content, pushType: nil)
+        lastStatus = "Active · \(mode): \(content.state.label)"
+        logger.notice("Requested Live Activity on retry (\(mode): \(content.state.label))")
+      } catch {
+        lastStatus = "Error: \(error.localizedDescription)"
+        logger.error("Failed to request Live Activity after retry: \(error.localizedDescription)")
+      }
     }
   }
 

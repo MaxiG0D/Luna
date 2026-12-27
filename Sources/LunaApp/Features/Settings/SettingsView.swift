@@ -14,6 +14,7 @@ struct SettingsView: View {
   let onShareBaby: () async throws -> SharedRecord
   let onSyncNow: () async -> Void
   let onImportCSV: (URL) throws -> HuckleberryImportResult
+  var onRestartLiveActivity: (() async -> String)? = nil
 
   @State private var name: String = ""
   @State private var birthDate: Date = .now
@@ -39,6 +40,7 @@ struct SettingsView: View {
   #if os(iOS) && canImport(ActivityKit)
   @AppStorage(SleepLiveActivityAttributes.showAwakeLiveActivityDefaultsKey, store: LunaEnvironment.sharedDefaults)
   private var showAwakeLiveActivity: Bool = true
+  @State private var liveActivityStatus: String = "Checking…"
   #endif
 
   var body: some View {
@@ -102,6 +104,31 @@ struct SettingsView: View {
 
         #if os(iOS) && canImport(ActivityKit)
         Toggle("Live Activity for next sleep", isOn: $showAwakeLiveActivity)
+
+        LabeledContent("Live Activity") {
+          Text(liveActivityStatus)
+            .font(.caption)
+            .foregroundStyle(LunaColors.inkSecondary)
+            .multilineTextAlignment(.trailing)
+        }
+        .task {
+          liveActivityStatus = await LiveActivityManager.currentStatus()
+        }
+        .onChange(of: showAwakeLiveActivity) { _, _ in
+          Task {
+            try? await Task.sleep(for: .milliseconds(250))
+            liveActivityStatus = await LiveActivityManager.currentStatus()
+          }
+        }
+
+        if let onRestartLiveActivity {
+          Button("Restart Live Activity") {
+            Task {
+              liveActivityStatus = "Restarting…"
+              liveActivityStatus = await onRestartLiveActivity()
+            }
+          }
+        }
         #endif
 
         Button("Enable Notifications") {
