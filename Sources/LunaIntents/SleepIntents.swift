@@ -39,7 +39,7 @@ public struct StartSleepIntent: AppIntent {
   public static let title: LocalizedStringResource = "Start Baby Sleep"
   public static let description = IntentDescription("Starts a nap or night sleep session in Luna.")
 
-  @Parameter(title: "Night sleep")
+  @Parameter(title: "Night sleep", default: false)
   public var isNight: Bool
 
   public init() {

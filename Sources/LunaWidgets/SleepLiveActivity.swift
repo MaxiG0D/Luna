@@ -67,14 +67,13 @@ struct SleepLiveActivity: Widget {
                 .lineLimit(1)
                 .minimumScaleFactor(0.8)
               if !isReached && state.startDate < target {
-                HStack(spacing: 3) {
-                  Text("in")
-                  Text(timerInterval: state.startDate...target, countsDown: true)
-                    .fixedSize()
-                }
-                .font(.caption2.weight(.medium))
-                .foregroundStyle(LiveActivityPalette.moonGold)
-                .monospacedDigit()
+                Text("in \(Text(target, style: .timer))")
+                  .font(.caption2.weight(.medium))
+                  .foregroundStyle(LiveActivityPalette.moonGold)
+                  .monospacedDigit()
+                  .multilineTextAlignment(.trailing)
+                  .lineLimit(1)
+                  .minimumScaleFactor(0.8)
               } else {
                 Text("Now")
                   .font(.caption2.weight(.semibold))
@@ -253,11 +252,12 @@ private struct SleepLockScreenView: View {
             .lineLimit(1)
             .minimumScaleFactor(0.75)
           if !isReached && state.startDate < target {
-            Text(timerInterval: state.startDate...target, countsDown: true)
+            Text(target, style: .timer)
               .font(.caption2.weight(.medium))
               .foregroundStyle(LiveActivityPalette.moonGold)
               .monospacedDigit()
-              .fixedSize()
+              .lineLimit(1)
+              .minimumScaleFactor(0.75)
           } else {
             Text("Now")
               .font(.caption2.weight(.semibold))
@@ -469,22 +469,19 @@ private struct SleepLockScreenView: View {
       .minimumScaleFactor(0.75)
 
     if !isReached && state.startDate < target {
-      HStack(spacing: 4) {
-        Text("in")
-          .foregroundStyle(LiveActivityPalette.moonGold)
-        Text(timerInterval: state.startDate...target, countsDown: true)
-          .foregroundStyle(LiveActivityPalette.moonGold)
-          .monospacedDigit()
-          .fixedSize()
+      Group {
         if let suffix {
-          Text("· \(suffix)")
-            .foregroundStyle(LiveActivityPalette.ivory.opacity(0.72))
-            .lineLimit(1)
-            .minimumScaleFactor(0.8)
+          Text("\(Text("in \(Text(target, style: .timer))").foregroundStyle(LiveActivityPalette.moonGold))\(Text(" · \(suffix)").foregroundStyle(LiveActivityPalette.ivory.opacity(0.72)))")
+        } else {
+          Text("in \(Text(target, style: .timer))")
+            .foregroundStyle(LiveActivityPalette.moonGold)
         }
       }
       .font(.caption2.weight(.medium))
       .monospacedDigit()
+      .multilineTextAlignment(.center)
+      .lineLimit(1)
+      .minimumScaleFactor(0.8)
     } else {
       HStack(spacing: 4) {
         Text("DreamWindow now")
